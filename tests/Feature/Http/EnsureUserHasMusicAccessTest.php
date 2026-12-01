@@ -9,12 +9,12 @@ use App\Models\User;
 // Deny access — no roles in session
 // ---------------------------------------------------------------------------
 
-it('denies access when no roles key in session', function () {
+it('sends a user without roles in the session back through the provider', function () {
     $user = User::factory()->create(['oidc_roles' => []]);
 
     $this->actingAs($user)
         ->get('/muziekstukken')
-        ->assertForbidden();
+        ->assertRedirect('/auth/redirect');
 });
 
 it('denies access when roles array is empty', function () {

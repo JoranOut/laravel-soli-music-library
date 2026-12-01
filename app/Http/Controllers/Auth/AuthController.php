@@ -44,16 +44,12 @@ class AuthController extends Controller
 
         self::populateSession($user);
 
-        auth()->login($user, remember: true);
+        auth()->login($user);
 
         return redirect()->intended('/');
     }
 
-    /**
-     * Populate the session with OIDC data from the user model.
-     * Used by both the callback and the EnsureSessionHasRoles middleware.
-     */
-    public static function populateSession(User $user): void
+    private static function populateSession(User $user): void
     {
         $roles = $user->oidc_roles ?? [];
         $assignments = $user->oidc_assignments ?? [];
