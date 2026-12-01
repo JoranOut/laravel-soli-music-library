@@ -166,6 +166,8 @@ it('visibleParts returns only conductor parts with download-score permission', f
     Part::factory()->partituur()->create(['piece_id' => $piece->id]);
     Part::factory()->create(['piece_id' => $piece->id, 'is_conductor' => false]);
 
+    session(dirigentSession($piece));
+
     $parts = app(MusicAccessService::class)->visibleParts($piece);
     expect($parts)->toHaveCount(1);
     expect($parts->first()->is_conductor)->toBeTrue();
@@ -192,6 +194,8 @@ it('visibleParts returns empty with download-score when no conductor parts exist
     $piece = Piece::factory()->create();
     Part::factory()->count(3)->create(['piece_id' => $piece->id, 'is_conductor' => false]);
 
+    session(dirigentSession($piece));
+
     $parts = app(MusicAccessService::class)->visibleParts($piece);
     expect($parts)->toHaveCount(0);
 });
@@ -206,8 +210,24 @@ it('visibleParts returns multiple conductor parts with download-score', function
     Part::factory()->partituur()->count(2)->create(['piece_id' => $piece->id]);
     Part::factory()->create(['piece_id' => $piece->id, 'is_conductor' => false]);
 
+    session(dirigentSession($piece));
+
     $parts = app(MusicAccessService::class)->visibleParts($piece);
     expect($parts)->toHaveCount(2);
+});
+
+it('visibleParts hides conductor parts of pieces outside the conductor\'s orchestras', function () {
+    $user = User::factory()->create();
+    $this->actingAs($user);
+    Permission::findOrCreate('download-score partijen');
+    $user->givePermissionTo('download-score partijen');
+
+    $piece = Piece::factory()->create();
+    Part::factory()->partituur()->create(['piece_id' => $piece->id]);
+
+    session(dirigentSession());
+
+    expect(app(MusicAccessService::class)->visibleParts($piece))->toHaveCount(0);
 });
 
 // ---------------------------------------------------------------------------

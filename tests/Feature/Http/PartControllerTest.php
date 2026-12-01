@@ -491,7 +491,7 @@ it('allows dirigent with download-score permission to download partituur parts',
     $url = URL::temporarySignedRoute('parts.download', now()->addDay(), ['part' => $part->id]);
 
     $this->actingAs($user)
-        ->withSession(['roles' => ['dirigent']])
+        ->withSession(dirigentSession($piece))
         ->get($url)
         ->assertOk();
 });
@@ -506,7 +506,7 @@ it('denies dirigent without download-score permission from downloading partituur
     $url = URL::temporarySignedRoute('parts.download', now()->addDay(), ['part' => $part->id]);
 
     $this->actingAs($user)
-        ->withSession(['roles' => ['dirigent']])
+        ->withSession(dirigentSession($piece))
         ->get($url)
         ->assertForbidden();
 });
@@ -523,7 +523,7 @@ it('denies dirigent download for non-partituur parts', function () {
     $url = URL::temporarySignedRoute('parts.download', now()->addDay(), ['part' => $part->id]);
 
     $this->actingAs($user)
-        ->withSession(['roles' => ['dirigent']])
+        ->withSession(dirigentSession($piece))
         ->get($url)
         ->assertForbidden();
 });

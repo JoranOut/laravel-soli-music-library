@@ -21,10 +21,6 @@ class EnsureUserHasMusicAccess
             return $next($request);
         }
 
-        if (in_array('dirigent', $roles)) {
-            return $next($request);
-        }
-
         $resolved = session('resolved_assignments', []);
         if (! empty($resolved)) {
             return $next($request);
