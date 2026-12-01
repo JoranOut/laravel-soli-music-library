@@ -73,7 +73,7 @@ it('denies users with no roles in session', function () {
 it('denies users with empty roles array', function () {
     $user = User::factory()->create(['oidc_roles' => []]);
 
-    $this->actingAs($user)
+    $this->actingAsRoles($user, [])
         ->withSession(['roles' => []])
         ->get('/muziekstukken')
         ->assertForbidden();
@@ -116,7 +116,7 @@ it('denies non-editor/non-dirigent roles on edit and update routes', function (s
 it('does not create a piece when non-editor posts', function () {
     $user = User::factory()->create();
 
-    $this->actingAs($user)
+    $this->actingAsRoles($user, ['member'])
         ->withSession(['roles' => ['member']])
         ->post('/muziekstukken', [
             'title' => 'Should Not Exist',
@@ -131,7 +131,7 @@ it('does not update a piece when non-editor puts', function () {
     $user = User::factory()->create();
     $piece = Piece::factory()->create(['title' => 'Untouched']);
 
-    $this->actingAs($user)
+    $this->actingAsRoles($user, ['member'])
         ->withSession(['roles' => ['member']])
         ->put("/muziekstukken/{$piece->id}", ['title' => 'Tampered'])
         ->assertForbidden();
@@ -143,7 +143,7 @@ it('does not delete a piece when non-editor sends delete', function () {
     $user = User::factory()->create();
     $piece = Piece::factory()->create();
 
-    $this->actingAs($user)
+    $this->actingAsRoles($user, ['member'])
         ->withSession(['roles' => ['member']])
         ->delete("/muziekstukken/{$piece->id}")
         ->assertForbidden();
@@ -158,7 +158,7 @@ it('does not delete a piece when non-editor sends delete', function () {
 it('allows admin users to access the index', function () {
     $user = User::factory()->create();
 
-    $this->actingAs($user)
+    $this->actingAsRoles($user, ['admin'])
         ->withSession(['roles' => ['admin']])
         ->get('/muziekstukken')
         ->assertOk();
@@ -167,7 +167,7 @@ it('allows admin users to access the index', function () {
 it('allows muziekbeheer users to access the index', function () {
     $user = User::factory()->create();
 
-    $this->actingAs($user)
+    $this->actingAsRoles($user, ['muziekbeheer'])
         ->withSession(['roles' => ['muziekbeheer']])
         ->get('/muziekstukken')
         ->assertOk();
@@ -176,7 +176,7 @@ it('allows muziekbeheer users to access the index', function () {
 it('allows all editor roles to create and delete pieces', function (string $role) {
     $user = User::factory()->create();
 
-    $this->actingAs($user)
+    $this->actingAsRoles($user, [$role])
         ->withSession(['roles' => [$role]])
         ->post('/muziekstukken', ['title' => "Piece by {$role}"])
         ->assertRedirect();
@@ -184,7 +184,7 @@ it('allows all editor roles to create and delete pieces', function (string $role
     $piece = Piece::where('title', "Piece by {$role}")->first();
     expect($piece)->not->toBeNull();
 
-    $this->actingAs($user)
+    $this->actingAsRoles($user, [$role])
         ->withSession(['roles' => [$role]])
         ->delete("/muziekstukken/{$piece->id}")
         ->assertRedirect('/muziekstukken');
@@ -195,7 +195,7 @@ it('allows all editor roles to create and delete pieces', function (string $role
 it('allows editor with mixed roles including non-editor ones', function () {
     $user = User::factory()->create();
 
-    $this->actingAs($user)
+    $this->actingAsRoles($user, ['member', 'muziekbeheer', 'vrijwilliger'])
         ->withSession(['roles' => ['member', 'muziekbeheer', 'vrijwilliger']])
         ->get('/muziekstukken')
         ->assertOk();
@@ -205,7 +205,7 @@ it('lists pieces on the index page', function () {
     $user = User::factory()->create();
     Piece::factory()->count(3)->create();
 
-    $this->actingAs($user)
+    $this->actingAsRoles($user, ['admin'])
         ->withSession(['roles' => ['admin']])
         ->get('/muziekstukken')
         ->assertOk()
@@ -220,7 +220,7 @@ it('filters pieces by search term', function () {
     Piece::factory()->create(['title' => 'Marching Band']);
     Piece::factory()->create(['title' => 'Symphony No. 5']);
 
-    $this->actingAs($user)
+    $this->actingAsRoles($user, ['admin'])
         ->withSession(['roles' => ['admin']])
         ->get('/muziekstukken?search=Symphony')
         ->assertOk()
@@ -236,7 +236,7 @@ it('filters pieces by orchestra', function () {
     $piece->speelperiodes()->create(['van' => now(), 'orchestra_id' => $orchestra->id]);
     Piece::factory()->create();
 
-    $this->actingAs($user)
+    $this->actingAsRoles($user, ['admin'])
         ->withSession(['roles' => ['admin']])
         ->get("/muziekstukken?orchestra={$orchestra->id}")
         ->assertOk()
@@ -248,7 +248,7 @@ it('filters pieces by orchestra', function () {
 it('shows the create form', function () {
     $user = User::factory()->create();
 
-    $this->actingAs($user)
+    $this->actingAsRoles($user, ['admin'])
         ->withSession(['roles' => ['admin']])
         ->get('/muziekstukken/create')
         ->assertOk()
@@ -262,7 +262,7 @@ it('creates a piece with orchestras', function () {
     $user = User::factory()->create();
     $orchestra = Orchestra::factory()->create();
 
-    $this->actingAs($user)
+    $this->actingAsRoles($user, ['admin'])
         ->withSession(['roles' => ['admin']])
         ->post('/muziekstukken', [
             'title' => 'Test Piece',
@@ -280,7 +280,7 @@ it('creates a piece with orchestras', function () {
 it('validates that title is required on store', function () {
     $user = User::factory()->create();
 
-    $this->actingAs($user)
+    $this->actingAsRoles($user, ['admin'])
         ->withSession(['roles' => ['admin']])
         ->post('/muziekstukken', [
             'title' => '',
@@ -292,7 +292,7 @@ it('shows the edit form with piece data and instrument types', function () {
     $user = User::factory()->create();
     $piece = Piece::factory()->create();
 
-    $this->actingAs($user)
+    $this->actingAsRoles($user, ['admin'])
         ->withSession(['roles' => ['admin']])
         ->get("/muziekstukken/{$piece->id}/edit")
         ->assertOk()
@@ -308,7 +308,7 @@ it('updates piece metadata', function () {
     $user = User::factory()->create();
     $piece = Piece::factory()->create(['title' => 'Old Title']);
 
-    $this->actingAs($user)
+    $this->actingAsRoles($user, ['admin'])
         ->withSession(['roles' => ['admin']])
         ->put("/muziekstukken/{$piece->id}", [
             'title' => 'New Title',
@@ -324,7 +324,7 @@ it('deletes a piece and its parts', function () {
     $user = User::factory()->create();
     $piece = Piece::factory()->create();
 
-    $this->actingAs($user)
+    $this->actingAsRoles($user, ['admin'])
         ->withSession(['roles' => ['admin']])
         ->delete("/muziekstukken/{$piece->id}")
         ->assertRedirect('/muziekstukken');
@@ -344,7 +344,7 @@ it('redirects guests from show', function () {
 it('returns canEdit true for editors on index', function () {
     $user = User::factory()->create();
 
-    $this->actingAs($user)
+    $this->actingAsRoles($user, ['admin'])
         ->withSession(['roles' => ['admin']])
         ->get('/muziekstukken')
         ->assertOk()
@@ -356,7 +356,7 @@ it('returns canEdit true for editors on index', function () {
 it('returns canEdit false for dirigent on index', function () {
     $user = User::factory()->create();
 
-    $this->actingAs($user)
+    $this->actingAsRoles($user, ['dirigent'])
         ->withSession(['roles' => ['dirigent']])
         ->get('/muziekstukken')
         ->assertOk()
@@ -369,7 +369,7 @@ it('returns canEdit true for dirigent on show', function () {
     $user = User::factory()->create();
     $piece = Piece::factory()->create();
 
-    $this->actingAs($user)
+    $this->actingAsRoles($user, ['dirigent'])
         ->withSession(['roles' => ['dirigent']])
         ->get("/muziekstukken/{$piece->id}")
         ->assertOk()
@@ -385,7 +385,7 @@ it('returns canEdit true for dirigent on show', function () {
 it('allows dirigent to access index', function () {
     $user = User::factory()->create();
 
-    $this->actingAs($user)
+    $this->actingAsRoles($user, ['dirigent'])
         ->withSession(['roles' => ['dirigent']])
         ->get('/muziekstukken')
         ->assertOk();
@@ -395,7 +395,7 @@ it('allows dirigent to access show', function () {
     $user = User::factory()->create();
     $piece = Piece::factory()->create();
 
-    $this->actingAs($user)
+    $this->actingAsRoles($user, ['dirigent'])
         ->withSession(['roles' => ['dirigent']])
         ->get("/muziekstukken/{$piece->id}")
         ->assertOk();
@@ -405,7 +405,7 @@ it('dirigent sees all pieces on index', function () {
     $user = User::factory()->create();
     Piece::factory()->count(3)->create();
 
-    $this->actingAs($user)
+    $this->actingAsRoles($user, ['dirigent'])
         ->withSession(['roles' => ['dirigent']])
         ->get('/muziekstukken')
         ->assertOk()
@@ -423,7 +423,7 @@ it('show returns only conductor parts for dirigent with download-score permissio
     Part::factory()->create(['piece_id' => $piece->id, 'is_conductor' => true]);
     Part::factory()->create(['piece_id' => $piece->id, 'is_conductor' => false]);
 
-    $this->actingAs($user)
+    $this->actingAsRoles($user, ['dirigent'])
         ->withSession(['roles' => ['dirigent']])
         ->get("/muziekstukken/{$piece->id}")
         ->assertOk()
@@ -520,7 +520,7 @@ it('show returns all parts for editors', function () {
     $piece = Piece::factory()->create();
     Part::factory()->count(3)->create(['piece_id' => $piece->id]);
 
-    $this->actingAs($user)
+    $this->actingAsRoles($user, ['admin'])
         ->withSession(['roles' => ['admin']])
         ->get("/muziekstukken/{$piece->id}")
         ->assertOk()
@@ -536,7 +536,7 @@ it('show returns download_url for each visible part', function () {
     $piece = Piece::factory()->create();
     Part::factory()->create(['piece_id' => $piece->id]);
 
-    $this->actingAs($user)
+    $this->actingAsRoles($user, ['admin'])
         ->withSession(['roles' => ['admin']])
         ->get("/muziekstukken/{$piece->id}")
         ->assertOk()
@@ -550,7 +550,7 @@ it('returns canEdit true for editors on show', function () {
     $user = User::factory()->create();
     $piece = Piece::factory()->create();
 
-    $this->actingAs($user)
+    $this->actingAsRoles($user, ['admin'])
         ->withSession(['roles' => ['admin']])
         ->get("/muziekstukken/{$piece->id}")
         ->assertOk()
@@ -698,7 +698,7 @@ it('show returns empty parts for dirigent when piece has no conductor parts', fu
     $piece = Piece::factory()->create();
     Part::factory()->count(2)->create(['piece_id' => $piece->id, 'is_conductor' => false]);
 
-    $this->actingAs($user)
+    $this->actingAsRoles($user, ['dirigent'])
         ->withSession(['roles' => ['dirigent']])
         ->get("/muziekstukken/{$piece->id}")
         ->assertOk()
@@ -745,7 +745,7 @@ it('orchestra filter excludes past usages by default', function () {
     $pastPiece = Piece::factory()->create();
     $pastPiece->speelperiodes()->create(['van' => now(), 'orchestra_id' => $orchestra->id, 'tot' => '2024-01-01']);
 
-    $this->actingAs($user)
+    $this->actingAsRoles($user, ['admin'])
         ->withSession(['roles' => ['admin']])
         ->get("/muziekstukken?orchestra={$orchestra->id}")
         ->assertOk()
@@ -764,7 +764,7 @@ it('orchestra filter includes past usages when include_past_speelperiodes is set
     $pastPiece = Piece::factory()->create();
     $pastPiece->speelperiodes()->create(['van' => now(), 'orchestra_id' => $orchestra->id, 'tot' => '2024-01-01']);
 
-    $this->actingAs($user)
+    $this->actingAsRoles($user, ['admin'])
         ->withSession(['roles' => ['admin']])
         ->get("/muziekstukken?orchestra={$orchestra->id}&include_past_speelperiodes=1")
         ->assertOk()
@@ -784,7 +784,7 @@ it('dirigent can use orchestra filter on index', function () {
     $piece2 = Piece::factory()->create();
     $piece2->speelperiodes()->create(['van' => now(), 'orchestra_id' => $orchestra2->id]);
 
-    $this->actingAs($user)
+    $this->actingAsRoles($user, ['dirigent'])
         ->withSession(['roles' => ['dirigent']])
         ->get("/muziekstukken?orchestra={$orchestra1->id}")
         ->assertOk()
@@ -800,7 +800,7 @@ it('show parts prop includes instrument_type relationship data', function () {
     $piece = Piece::factory()->create();
     Part::factory()->create(['piece_id' => $piece->id]);
 
-    $this->actingAs($user)
+    $this->actingAsRoles($user, ['admin'])
         ->withSession(['roles' => ['admin']])
         ->get("/muziekstukken/{$piece->id}")
         ->assertOk()
@@ -818,7 +818,7 @@ it('dirigent can access edit page and receives canEditAllFields false', function
     $user = User::factory()->create();
     $piece = Piece::factory()->create();
 
-    $this->actingAs($user)
+    $this->actingAsRoles($user, ['dirigent'])
         ->withSession(['roles' => ['dirigent']])
         ->get("/muziekstukken/{$piece->id}/edit")
         ->assertOk()
@@ -837,7 +837,7 @@ it('dirigent update only changes usages and ignores title', function () {
     $piece = Piece::factory()->create(['title' => 'Original Title']);
     $orchestra = Orchestra::factory()->create();
 
-    $this->actingAs($user)
+    $this->actingAsRoles($user, ['dirigent'])
         ->withSession(['roles' => ['dirigent']])
         ->put("/muziekstukken/{$piece->id}", [
             'title' => 'Hacked Title',
@@ -857,7 +857,7 @@ it('member cannot access edit page', function () {
     $user = User::factory()->create();
     $piece = Piece::factory()->create();
 
-    $this->actingAs($user)
+    $this->actingAsRoles($user, ['member'])
         ->withSession(['roles' => ['member']])
         ->get("/muziekstukken/{$piece->id}/edit")
         ->assertForbidden();
@@ -867,7 +867,7 @@ it('editor receives canEditAllFields true and instrumentTypes on edit', function
     $user = User::factory()->create();
     $piece = Piece::factory()->create();
 
-    $this->actingAs($user)
+    $this->actingAsRoles($user, ['admin'])
         ->withSession(['roles' => ['admin']])
         ->get("/muziekstukken/{$piece->id}/edit")
         ->assertOk()
@@ -881,7 +881,7 @@ it('user with both dirigent and muziekbeheer roles is treated as editor on edit'
     $user = User::factory()->create();
     $piece = Piece::factory()->create();
 
-    $this->actingAs($user)
+    $this->actingAsRoles($user, ['dirigent', 'muziekbeheer'])
         ->withSession(['roles' => ['dirigent', 'muziekbeheer']])
         ->get("/muziekstukken/{$piece->id}/edit")
         ->assertOk()
@@ -895,7 +895,7 @@ it('user with both dirigent and muziekbeheer roles can update all fields', funct
     $user = User::factory()->create();
     $piece = Piece::factory()->create(['title' => 'Old']);
 
-    $this->actingAs($user)
+    $this->actingAsRoles($user, ['dirigent', 'muziekbeheer'])
         ->withSession(['roles' => ['dirigent', 'muziekbeheer']])
         ->put("/muziekstukken/{$piece->id}", [
             'title' => 'New Title',
@@ -920,7 +920,7 @@ it('updates piece metadata and parts in a single request', function () {
         'voice' => null,
     ]);
 
-    $this->actingAs($user)
+    $this->actingAsRoles($user, ['admin'])
         ->withSession(['roles' => ['admin']])
         ->put("/muziekstukken/{$piece->id}", [
             'title' => 'Updated Title',
@@ -952,7 +952,7 @@ it('updates piece without parts when parts key is absent', function () {
         'voice' => 1,
     ]);
 
-    $this->actingAs($user)
+    $this->actingAsRoles($user, ['admin'])
         ->withSession(['roles' => ['admin']])
         ->put("/muziekstukken/{$piece->id}", [
             'title' => 'New',
@@ -969,7 +969,7 @@ it('rejects part update for part belonging to different piece', function () {
     $otherPiece = Piece::factory()->create();
     $part = Part::factory()->create(['piece_id' => $otherPiece->id]);
 
-    $this->actingAs($user)
+    $this->actingAsRoles($user, ['admin'])
         ->withSession(['roles' => ['admin']])
         ->put("/muziekstukken/{$piece->id}", [
             'title' => 'Test',
@@ -993,7 +993,7 @@ it('editor can archive a piece', function () {
     $user = User::factory()->create();
     $piece = Piece::factory()->create();
 
-    $this->actingAs($user)
+    $this->actingAsRoles($user, ['admin'])
         ->withSession(['roles' => ['admin']])
         ->post("/muziekstukken/{$piece->id}/archive")
         ->assertRedirect('/muziekstukken');
@@ -1008,7 +1008,7 @@ it('archived piece is hidden from index', function () {
     $archived = Piece::factory()->create();
     $archived->delete();
 
-    $this->actingAs($user)
+    $this->actingAsRoles($user, ['admin'])
         ->withSession(['roles' => ['admin']])
         ->get('/muziekstukken')
         ->assertOk()
@@ -1022,7 +1022,7 @@ it('editor can restore an archived piece', function () {
     $piece = Piece::factory()->create();
     $piece->delete();
 
-    $this->actingAs($user)
+    $this->actingAsRoles($user, ['admin'])
         ->withSession(['roles' => ['admin']])
         ->post("/muziekstukken/{$piece->id}/restore")
         ->assertRedirect("/muziekstukken/{$piece->id}/edit");
@@ -1035,7 +1035,7 @@ it('dirigent cannot archive a piece', function () {
     $user = User::factory()->create();
     $piece = Piece::factory()->create();
 
-    $this->actingAs($user)
+    $this->actingAsRoles($user, ['dirigent'])
         ->withSession(['roles' => ['dirigent']])
         ->post("/muziekstukken/{$piece->id}/archive")
         ->assertForbidden();
@@ -1047,7 +1047,7 @@ it('member cannot archive a piece', function () {
     $user = User::factory()->create();
     $piece = Piece::factory()->create();
 
-    $this->actingAs($user)
+    $this->actingAsRoles($user, ['member'])
         ->withSession(['roles' => ['member']])
         ->post("/muziekstukken/{$piece->id}/archive")
         ->assertForbidden();
@@ -1060,7 +1060,7 @@ it('edit page is accessible for archived pieces by editors', function () {
     $piece = Piece::factory()->create();
     $piece->delete();
 
-    $this->actingAs($user)
+    $this->actingAsRoles($user, ['admin'])
         ->withSession(['roles' => ['admin']])
         ->get("/muziekstukken/{$piece->id}/edit")
         ->assertOk()
@@ -1075,7 +1075,7 @@ it('edit page returns canArchive false for dirigent', function () {
     $user = User::factory()->create();
     $piece = Piece::factory()->create();
 
-    $this->actingAs($user)
+    $this->actingAsRoles($user, ['dirigent'])
         ->withSession(['roles' => ['dirigent']])
         ->get("/muziekstukken/{$piece->id}/edit")
         ->assertOk()
@@ -1089,7 +1089,7 @@ it('destroy force-deletes an archived piece', function () {
     $piece = Piece::factory()->create();
     $piece->delete();
 
-    $this->actingAs($user)
+    $this->actingAsRoles($user, ['admin'])
         ->withSession(['roles' => ['admin']])
         ->delete("/muziekstukken/{$piece->id}")
         ->assertRedirect('/muziekstukken');
@@ -1106,7 +1106,7 @@ it('filters pieces by composer', function () {
     Piece::factory()->create(['composer' => 'Bach']);
     Piece::factory()->create(['composer' => 'Mozart']);
 
-    $this->actingAs($user)
+    $this->actingAsRoles($user, ['admin'])
         ->withSession(['roles' => ['admin']])
         ->get('/muziekstukken?composer=Bach')
         ->assertOk()
@@ -1121,7 +1121,7 @@ it('filters pieces by arranger', function () {
     Piece::factory()->create(['arranger' => 'Jacob de Haan']);
     Piece::factory()->create(['arranger' => null]);
 
-    $this->actingAs($user)
+    $this->actingAsRoles($user, ['admin'])
         ->withSession(['roles' => ['admin']])
         ->get('/muziekstukken?arranger='.urlencode('Jan de Haan'))
         ->assertOk()
@@ -1136,7 +1136,7 @@ it('filters pieces by publisher', function () {
     Piece::factory()->create(['publisher' => 'Molenaar']);
     Piece::factory()->create(['publisher' => null]);
 
-    $this->actingAs($user)
+    $this->actingAsRoles($user, ['admin'])
         ->withSession(['roles' => ['admin']])
         ->get('/muziekstukken?publisher='.urlencode('De Haske'))
         ->assertOk()
@@ -1151,7 +1151,7 @@ it('filters pieces by music type', function () {
     Piece::factory()->create(['music_type' => 'Loopmars']);
     Piece::factory()->create(['music_type' => null]);
 
-    $this->actingAs($user)
+    $this->actingAsRoles($user, ['admin'])
         ->withSession(['roles' => ['admin']])
         ->get('/muziekstukken?music_type=Concert')
         ->assertOk()
@@ -1166,7 +1166,7 @@ it('filters pieces by genre', function () {
     Piece::factory()->create(['genre' => ['Klassiek']]);
     Piece::factory()->create(['genre' => null]);
 
-    $this->actingAs($user)
+    $this->actingAsRoles($user, ['admin'])
         ->withSession(['roles' => ['admin']])
         ->get('/muziekstukken?genre=Pop')
         ->assertOk()
@@ -1181,7 +1181,7 @@ it('genre filter matches pieces that contain the genre in their array', function
     Piece::factory()->create(['genre' => ['Pop', 'Klassiek']]);
     Piece::factory()->create(['genre' => ['Klassiek']]);
 
-    $this->actingAs($user)
+    $this->actingAsRoles($user, ['admin'])
         ->withSession(['roles' => ['admin']])
         ->get('/muziekstukken?genre=Pop')
         ->assertOk()
@@ -1196,7 +1196,7 @@ it('filters pieces by status', function () {
     Piece::factory()->create(['status' => 'digitaal']);
     Piece::factory()->create(['status' => 'besteld']);
 
-    $this->actingAs($user)
+    $this->actingAsRoles($user, ['admin'])
         ->withSession(['roles' => ['admin']])
         ->get('/muziekstukken?status=analoog')
         ->assertOk()
@@ -1211,7 +1211,7 @@ it('returns statuses in filterOptions on index', function () {
     Piece::factory()->create(['status' => 'digitaal']);
     Piece::factory()->create(['status' => 'analoog']);
 
-    $this->actingAs($user)
+    $this->actingAsRoles($user, ['admin'])
         ->withSession(['roles' => ['admin']])
         ->get('/muziekstukken')
         ->assertOk()
@@ -1223,7 +1223,7 @@ it('returns statuses in filterOptions on index', function () {
 it('returns status filter value in filters prop', function () {
     $user = User::factory()->create();
 
-    $this->actingAs($user)
+    $this->actingAsRoles($user, ['admin'])
         ->withSession(['roles' => ['admin']])
         ->get('/muziekstukken?status=digitaal')
         ->assertOk()
@@ -1235,7 +1235,7 @@ it('returns status filter value in filters prop', function () {
 it('stores a piece with status', function () {
     $user = User::factory()->create();
 
-    $this->actingAs($user)
+    $this->actingAsRoles($user, ['admin'])
         ->withSession(['roles' => ['admin']])
         ->post('/muziekstukken', [
             'title' => 'New Piece',
@@ -1251,7 +1251,7 @@ it('stores a piece with status', function () {
 it('stores a piece with default status when not provided', function () {
     $user = User::factory()->create();
 
-    $this->actingAs($user)
+    $this->actingAsRoles($user, ['admin'])
         ->withSession(['roles' => ['admin']])
         ->post('/muziekstukken', [
             'title' => 'Default Status Piece',
@@ -1267,7 +1267,7 @@ it('updates piece status', function () {
     $user = User::factory()->create();
     $piece = Piece::factory()->create(['title' => 'Test', 'status' => 'besteld']);
 
-    $this->actingAs($user)
+    $this->actingAsRoles($user, ['admin'])
         ->withSession(['roles' => ['admin']])
         ->put("/muziekstukken/{$piece->id}", [
             'title' => 'Test',
@@ -1284,7 +1284,7 @@ it('combines status filter with other filters', function () {
     Piece::factory()->create(['composer' => 'Bach', 'status' => 'digitaal']);
     Piece::factory()->create(['composer' => 'Mozart', 'status' => 'analoog']);
 
-    $this->actingAs($user)
+    $this->actingAsRoles($user, ['admin'])
         ->withSession(['roles' => ['admin']])
         ->get('/muziekstukken?composer=Bach&status=analoog')
         ->assertOk()
@@ -1297,7 +1297,7 @@ it('show page returns piece with status', function () {
     $user = User::factory()->create();
     $piece = Piece::factory()->create(['status' => 'analoog']);
 
-    $this->actingAs($user)
+    $this->actingAsRoles($user, ['admin'])
         ->withSession(['roles' => ['admin']])
         ->get("/muziekstukken/{$piece->id}")
         ->assertOk()
@@ -1312,7 +1312,7 @@ it('filters pieces by difficulty', function () {
     Piece::factory()->create(['difficulty' => 'hard']);
     Piece::factory()->create(['difficulty' => null]);
 
-    $this->actingAs($user)
+    $this->actingAsRoles($user, ['admin'])
         ->withSession(['roles' => ['admin']])
         ->get('/muziekstukken?difficulty=easy')
         ->assertOk()
@@ -1327,7 +1327,7 @@ it('filters pieces by buy date from', function () {
     Piece::factory()->create(['buy_date' => '2023-06-01']);
     Piece::factory()->create(['buy_date' => null]);
 
-    $this->actingAs($user)
+    $this->actingAsRoles($user, ['admin'])
         ->withSession(['roles' => ['admin']])
         ->get('/muziekstukken?buy_date_from=2024-01-01')
         ->assertOk()
@@ -1342,7 +1342,7 @@ it('filters pieces by buy date to', function () {
     Piece::factory()->create(['buy_date' => '2024-01-15']);
     Piece::factory()->create(['buy_date' => null]);
 
-    $this->actingAs($user)
+    $this->actingAsRoles($user, ['admin'])
         ->withSession(['roles' => ['admin']])
         ->get('/muziekstukken?buy_date_to=2023-12-31')
         ->assertOk()
@@ -1358,7 +1358,7 @@ it('filters pieces by buy date range', function () {
     Piece::factory()->create(['buy_date' => '2024-01-01']);
     Piece::factory()->create(['buy_date' => null]);
 
-    $this->actingAs($user)
+    $this->actingAsRoles($user, ['admin'])
         ->withSession(['roles' => ['admin']])
         ->get('/muziekstukken?buy_date_from=2023-03-01&buy_date_to=2023-12-31')
         ->assertOk()
@@ -1378,7 +1378,7 @@ it('filters pieces by instruments', function () {
     $piece2 = Piece::factory()->create();
     Part::factory()->create(['piece_id' => $piece2->id, 'instrument_type_id' => $otherInstrumentType->id]);
 
-    $this->actingAs($user)
+    $this->actingAsRoles($user, ['admin'])
         ->withSession(['roles' => ['admin']])
         ->get("/muziekstukken?instruments={$instrumentType->id}")
         ->assertOk()
@@ -1393,7 +1393,7 @@ it('combines multiple filters', function () {
     Piece::factory()->create(['composer' => 'Bach', 'difficulty' => 'easy']);
     Piece::factory()->create(['composer' => 'Mozart', 'difficulty' => 'hard']);
 
-    $this->actingAs($user)
+    $this->actingAsRoles($user, ['admin'])
         ->withSession(['roles' => ['admin']])
         ->get('/muziekstukken?composer=Bach&difficulty=hard')
         ->assertOk()
@@ -1408,7 +1408,7 @@ it('combines search with more filters', function () {
     Piece::factory()->create(['title' => 'Symphony No. 9', 'composer' => 'Beethoven', 'difficulty' => 'easy']);
     Piece::factory()->create(['title' => 'March of Glory', 'composer' => 'Beethoven', 'difficulty' => 'hard']);
 
-    $this->actingAs($user)
+    $this->actingAsRoles($user, ['admin'])
         ->withSession(['roles' => ['admin']])
         ->get('/muziekstukken?search=Symphony&composer=Beethoven&difficulty=hard')
         ->assertOk()
@@ -1438,7 +1438,7 @@ it('returns filterOptions on index', function () {
         'status' => 'digitaal',
     ]);
 
-    $this->actingAs($user)
+    $this->actingAsRoles($user, ['admin'])
         ->withSession(['roles' => ['admin']])
         ->get('/muziekstukken')
         ->assertOk()
@@ -1456,7 +1456,7 @@ it('returns filterOptions on index', function () {
 it('returns current filter values in filters prop', function () {
     $user = User::factory()->create();
 
-    $this->actingAs($user)
+    $this->actingAsRoles($user, ['admin'])
         ->withSession(['roles' => ['admin']])
         ->get('/muziekstukken?composer=Bach&difficulty=easy&buy_date_from=2024-01-01')
         ->assertOk()
@@ -1499,7 +1499,7 @@ it('dirigent can use more filters on index', function () {
     Piece::factory()->create(['music_type' => 'Concert']);
     Piece::factory()->create(['music_type' => 'Loopmars']);
 
-    $this->actingAs($user)
+    $this->actingAsRoles($user, ['dirigent'])
         ->withSession(['roles' => ['dirigent']])
         ->get('/muziekstukken?music_type=Concert')
         ->assertOk()
@@ -1518,7 +1518,7 @@ it('creates fileless parts via matrix_parts for analoog piece', function () {
     $type1 = InstrumentType::factory()->create();
     $type2 = InstrumentType::factory()->create();
 
-    $this->actingAs($user)
+    $this->actingAsRoles($user, ['admin'])
         ->withSession(['roles' => ['admin']])
         ->put("/muziekstukken/{$piece->id}", [
             'title' => 'Test',
@@ -1541,7 +1541,7 @@ it('creates a fileless conductor part via matrix_parts', function () {
     $piece = Piece::factory()->create(['title' => 'Test', 'status' => 'besteld']);
     $type = InstrumentType::factory()->create();
 
-    $this->actingAs($user)
+    $this->actingAsRoles($user, ['admin'])
         ->withSession(['roles' => ['admin']])
         ->put("/muziekstukken/{$piece->id}", [
             'title' => 'Test',
@@ -1569,7 +1569,7 @@ it('updates amount on existing fileless part', function () {
         'amount_bought' => 3,
     ]);
 
-    $this->actingAs($user)
+    $this->actingAsRoles($user, ['admin'])
         ->withSession(['roles' => ['admin']])
         ->put("/muziekstukken/{$piece->id}", [
             'title' => 'Test',
@@ -1596,7 +1596,7 @@ it('deletes fileless part when amount set to zero', function () {
         'amount_bought' => 5,
     ]);
 
-    $this->actingAs($user)
+    $this->actingAsRoles($user, ['admin'])
         ->withSession(['roles' => ['admin']])
         ->put("/muziekstukken/{$piece->id}", [
             'title' => 'Test',
@@ -1615,7 +1615,7 @@ it('ignores matrix_parts when status is digitaal', function () {
     $piece = Piece::factory()->create(['title' => 'Test', 'status' => 'digitaal']);
     $type = InstrumentType::factory()->create();
 
-    $this->actingAs($user)
+    $this->actingAsRoles($user, ['admin'])
         ->withSession(['roles' => ['admin']])
         ->put("/muziekstukken/{$piece->id}", [
             'title' => 'Test',
@@ -1634,7 +1634,7 @@ it('processes matrix_parts for all non-digital statuses', function (string $stat
     $piece = Piece::factory()->create(['title' => 'Test', 'status' => $status]);
     $type = InstrumentType::factory()->create();
 
-    $this->actingAs($user)
+    $this->actingAsRoles($user, ['admin'])
         ->withSession(['roles' => ['admin']])
         ->put("/muziekstukken/{$piece->id}", [
             'title' => 'Test',
@@ -1658,7 +1658,7 @@ it('matrix_parts does not affect file-based parts', function () {
         'is_conductor' => false,
     ]);
 
-    $this->actingAs($user)
+    $this->actingAsRoles($user, ['admin'])
         ->withSession(['roles' => ['admin']])
         ->put("/muziekstukken/{$piece->id}", [
             'title' => 'Test',
@@ -1681,7 +1681,7 @@ it('show returns null download_url for fileless parts', function () {
     $piece = Piece::factory()->create(['status' => 'analoog']);
     Part::factory()->fileless()->create(['piece_id' => $piece->id]);
 
-    $this->actingAs($user)
+    $this->actingAsRoles($user, ['admin'])
         ->withSession(['roles' => ['admin']])
         ->get("/muziekstukken/{$piece->id}")
         ->assertOk()
@@ -1706,7 +1706,7 @@ it('filters pieces by instrument with voice format (id:1)', function () {
     $piece2 = Piece::factory()->create();
     Part::factory()->create(['piece_id' => $piece2->id, 'instrument_type_id' => $otherType->id, 'voice' => 1]);
 
-    $this->actingAs($user)
+    $this->actingAsRoles($user, ['admin'])
         ->withSession(['roles' => ['admin']])
         ->get("/muziekstukken?instruments={$type->id}:1")
         ->assertOk()
@@ -1722,7 +1722,7 @@ it('voice filter 1 matches parts with null voice', function () {
     $piece = Piece::factory()->create();
     Part::factory()->create(['piece_id' => $piece->id, 'instrument_type_id' => $type->id, 'voice' => null]);
 
-    $this->actingAs($user)
+    $this->actingAsRoles($user, ['admin'])
         ->withSession(['roles' => ['admin']])
         ->get("/muziekstukken?instruments={$type->id}:1")
         ->assertOk()
@@ -1738,7 +1738,7 @@ it('voice filter 2 excludes pieces with only voice 1', function () {
     $piece = Piece::factory()->create();
     Part::factory()->create(['piece_id' => $piece->id, 'instrument_type_id' => $type->id, 'voice' => 1]);
 
-    $this->actingAs($user)
+    $this->actingAsRoles($user, ['admin'])
         ->withSession(['roles' => ['admin']])
         ->get("/muziekstukken?instruments={$type->id}:2")
         ->assertOk()
@@ -1755,7 +1755,7 @@ it('voice filter 2 matches pieces with voice 2', function () {
     Part::factory()->create(['piece_id' => $piece->id, 'instrument_type_id' => $type->id, 'voice' => 1]);
     Part::factory()->create(['piece_id' => $piece->id, 'instrument_type_id' => $type->id, 'voice' => 2]);
 
-    $this->actingAs($user)
+    $this->actingAsRoles($user, ['admin'])
         ->withSession(['roles' => ['admin']])
         ->get("/muziekstukken?instruments={$type->id}:2")
         ->assertOk()
@@ -1773,7 +1773,7 @@ it('voice filter 3 matches pieces with voice 3', function () {
     Part::factory()->create(['piece_id' => $piece->id, 'instrument_type_id' => $type->id, 'voice' => 2]);
     Part::factory()->create(['piece_id' => $piece->id, 'instrument_type_id' => $type->id, 'voice' => 3]);
 
-    $this->actingAs($user)
+    $this->actingAsRoles($user, ['admin'])
         ->withSession(['roles' => ['admin']])
         ->get("/muziekstukken?instruments={$type->id}:3")
         ->assertOk()
@@ -1790,7 +1790,7 @@ it('voice filter 3 excludes pieces with only voice 2', function () {
     Part::factory()->create(['piece_id' => $piece->id, 'instrument_type_id' => $type->id, 'voice' => 1]);
     Part::factory()->create(['piece_id' => $piece->id, 'instrument_type_id' => $type->id, 'voice' => 2]);
 
-    $this->actingAs($user)
+    $this->actingAsRoles($user, ['admin'])
         ->withSession(['roles' => ['admin']])
         ->get("/muziekstukken?instruments={$type->id}:3")
         ->assertOk()
@@ -1806,7 +1806,7 @@ it('voice filter 2 excludes pieces with null voice', function () {
     $piece = Piece::factory()->create();
     Part::factory()->create(['piece_id' => $piece->id, 'instrument_type_id' => $type->id, 'voice' => null]);
 
-    $this->actingAs($user)
+    $this->actingAsRoles($user, ['admin'])
         ->withSession(['roles' => ['admin']])
         ->get("/muziekstukken?instruments={$type->id}:2")
         ->assertOk()
@@ -1833,7 +1833,7 @@ it('multiple instrument voice filters use AND logic', function () {
     $fluteOnly = Piece::factory()->create();
     Part::factory()->create(['piece_id' => $fluteOnly->id, 'instrument_type_id' => $flute->id, 'voice' => 1]);
 
-    $this->actingAs($user)
+    $this->actingAsRoles($user, ['admin'])
         ->withSession(['roles' => ['admin']])
         ->get("/muziekstukken?instruments={$clarinet->id}:1,{$flute->id}:1")
         ->assertOk()
@@ -1864,7 +1864,7 @@ it('multiple instruments with different voice levels', function () {
     Part::factory()->create(['piece_id' => $piece2->id, 'instrument_type_id' => $trumpet->id, 'voice' => 3]);
 
     // Filter: clarinet >= 3 AND trumpet >= 2 → only piece1
-    $this->actingAs($user)
+    $this->actingAsRoles($user, ['admin'])
         ->withSession(['roles' => ['admin']])
         ->get("/muziekstukken?instruments={$clarinet->id}:3,{$trumpet->id}:2")
         ->assertOk()
@@ -1883,7 +1883,7 @@ it('legacy instrument filter format without colon still works', function () {
     Piece::factory()->create();
 
     // Legacy format: just the ID without :voice
-    $this->actingAs($user)
+    $this->actingAsRoles($user, ['admin'])
         ->withSession(['roles' => ['admin']])
         ->get("/muziekstukken?instruments={$type->id}")
         ->assertOk()
@@ -1908,7 +1908,7 @@ it('voice filter combined with other filters', function () {
     Part::factory()->create(['piece_id' => $piece3->id, 'instrument_type_id' => $type->id, 'voice' => 1]);
 
     // Bach + at least 2 voices → only piece1
-    $this->actingAs($user)
+    $this->actingAsRoles($user, ['admin'])
         ->withSession(['roles' => ['admin']])
         ->get("/muziekstukken?composer=Bach&instruments={$type->id}:2")
         ->assertOk()
@@ -1928,7 +1928,7 @@ it('voice filter with search', function () {
     $piece2 = Piece::factory()->create(['title' => 'Symphony No. 9']);
     Part::factory()->create(['piece_id' => $piece2->id, 'instrument_type_id' => $type->id, 'voice' => 1]);
 
-    $this->actingAs($user)
+    $this->actingAsRoles($user, ['admin'])
         ->withSession(['roles' => ['admin']])
         ->get("/muziekstukken?search=Symphony&instruments={$type->id}:2")
         ->assertOk()
@@ -1944,7 +1944,7 @@ it('voice filter returns empty when no pieces match', function () {
     $piece = Piece::factory()->create();
     Part::factory()->create(['piece_id' => $piece->id, 'instrument_type_id' => $type->id, 'voice' => 1]);
 
-    $this->actingAs($user)
+    $this->actingAsRoles($user, ['admin'])
         ->withSession(['roles' => ['admin']])
         ->get("/muziekstukken?instruments={$type->id}:5")
         ->assertOk()
@@ -1961,7 +1961,7 @@ it('voice filter matches fileless parts too', function () {
     Part::factory()->fileless()->create(['piece_id' => $piece->id, 'instrument_type_id' => $type->id, 'voice' => 1]);
     Part::factory()->fileless()->create(['piece_id' => $piece->id, 'instrument_type_id' => $type->id, 'voice' => 2]);
 
-    $this->actingAs($user)
+    $this->actingAsRoles($user, ['admin'])
         ->withSession(['roles' => ['admin']])
         ->get("/muziekstukken?instruments={$type->id}:2")
         ->assertOk()
@@ -2006,7 +2006,7 @@ it('dirigent can use voice filter', function () {
 
     Piece::factory()->create(); // no parts
 
-    $this->actingAs($user)
+    $this->actingAsRoles($user, ['dirigent'])
         ->withSession(['roles' => ['dirigent']])
         ->get("/muziekstukken?instruments={$type->id}:2")
         ->assertOk()
@@ -2024,7 +2024,7 @@ it('creates fileless parts with voice via matrix_parts', function () {
     $piece = Piece::factory()->create(['title' => 'Test', 'status' => 'analoog']);
     $type = InstrumentType::factory()->create();
 
-    $this->actingAs($user)
+    $this->actingAsRoles($user, ['admin'])
         ->withSession(['roles' => ['admin']])
         ->put("/muziekstukken/{$piece->id}", [
             'title' => 'Test',
@@ -2049,7 +2049,7 @@ it('creates fileless parts with three voices', function () {
     $piece = Piece::factory()->create(['title' => 'Test', 'status' => 'analoog']);
     $type = InstrumentType::factory()->create();
 
-    $this->actingAs($user)
+    $this->actingAsRoles($user, ['admin'])
         ->withSession(['roles' => ['admin']])
         ->put("/muziekstukken/{$piece->id}", [
             'title' => 'Test',
@@ -2079,7 +2079,7 @@ it('removes higher voices when voice 2 set to zero', function () {
     Part::factory()->fileless()->create(['piece_id' => $piece->id, 'instrument_type_id' => $type->id, 'voice' => 1, 'amount_bought' => 5]);
     Part::factory()->fileless()->create(['piece_id' => $piece->id, 'instrument_type_id' => $type->id, 'voice' => 2, 'amount_bought' => 3]);
 
-    $this->actingAs($user)
+    $this->actingAsRoles($user, ['admin'])
         ->withSession(['roles' => ['admin']])
         ->put("/muziekstukken/{$piece->id}", [
             'title' => 'Test',
@@ -2104,7 +2104,7 @@ it('updates amounts per voice correctly', function () {
     Part::factory()->fileless()->create(['piece_id' => $piece->id, 'instrument_type_id' => $type->id, 'voice' => 1, 'amount_bought' => 3]);
     Part::factory()->fileless()->create(['piece_id' => $piece->id, 'instrument_type_id' => $type->id, 'voice' => 2, 'amount_bought' => 2]);
 
-    $this->actingAs($user)
+    $this->actingAsRoles($user, ['admin'])
         ->withSession(['roles' => ['admin']])
         ->put("/muziekstukken/{$piece->id}", [
             'title' => 'Test',
@@ -2127,7 +2127,7 @@ it('conductor matrix part has null voice', function () {
     $piece = Piece::factory()->create(['title' => 'Test', 'status' => 'analoog']);
     $type = InstrumentType::factory()->create();
 
-    $this->actingAs($user)
+    $this->actingAsRoles($user, ['admin'])
         ->withSession(['roles' => ['admin']])
         ->put("/muziekstukken/{$piece->id}", [
             'title' => 'Test',
@@ -2150,7 +2150,7 @@ it('mixed voices and conductor in single matrix_parts request', function () {
     $clarinet = InstrumentType::factory()->create();
     $flute = InstrumentType::factory()->create();
 
-    $this->actingAs($user)
+    $this->actingAsRoles($user, ['admin'])
         ->withSession(['roles' => ['admin']])
         ->put("/muziekstukken/{$piece->id}", [
             'title' => 'Test',
@@ -2195,7 +2195,7 @@ it('matrix_parts with voices does not affect file-based parts', function () {
         'voice' => 1,
     ]);
 
-    $this->actingAs($user)
+    $this->actingAsRoles($user, ['admin'])
         ->withSession(['roles' => ['admin']])
         ->put("/muziekstukken/{$piece->id}", [
             'title' => 'Test',
@@ -2219,7 +2219,7 @@ it('adding a voice to an existing matrix type preserves other voices', function 
     $piece = Piece::factory()->create(['title' => 'Test', 'status' => 'analoog']);
     Part::factory()->fileless()->create(['piece_id' => $piece->id, 'instrument_type_id' => $type->id, 'voice' => 1, 'amount_bought' => 5]);
 
-    $this->actingAs($user)
+    $this->actingAsRoles($user, ['admin'])
         ->withSession(['roles' => ['admin']])
         ->put("/muziekstukken/{$piece->id}", [
             'title' => 'Test',
@@ -2246,7 +2246,7 @@ it('setting all voices to zero removes all fileless parts for that type', functi
     Part::factory()->fileless()->create(['piece_id' => $piece->id, 'instrument_type_id' => $type->id, 'voice' => 1, 'amount_bought' => 5]);
     Part::factory()->fileless()->create(['piece_id' => $piece->id, 'instrument_type_id' => $type->id, 'voice' => 2, 'amount_bought' => 3]);
 
-    $this->actingAs($user)
+    $this->actingAsRoles($user, ['admin'])
         ->withSession(['roles' => ['admin']])
         ->put("/muziekstukken/{$piece->id}", [
             'title' => 'Test',
@@ -2265,7 +2265,7 @@ it('matrix_parts rejects negative voice', function () {
     $piece = Piece::factory()->create(['title' => 'Test', 'status' => 'analoog']);
     $type = InstrumentType::factory()->create();
 
-    $this->actingAs($user)
+    $this->actingAsRoles($user, ['admin'])
         ->withSession(['roles' => ['admin']])
         ->put("/muziekstukken/{$piece->id}", [
             'title' => 'Test',
@@ -2282,7 +2282,7 @@ it('matrix_parts rejects voice of zero', function () {
     $piece = Piece::factory()->create(['title' => 'Test', 'status' => 'analoog']);
     $type = InstrumentType::factory()->create();
 
-    $this->actingAs($user)
+    $this->actingAsRoles($user, ['admin'])
         ->withSession(['roles' => ['admin']])
         ->put("/muziekstukken/{$piece->id}", [
             'title' => 'Test',

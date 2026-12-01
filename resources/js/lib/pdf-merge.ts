@@ -57,7 +57,10 @@ export async function mergePartsForPrint(
             label: part.label,
         });
 
-        const response = await fetch(part.downloadUrl, { signal });
+        const response = await fetch(part.downloadUrl, {
+            signal,
+            headers: { 'X-Requested-With': 'XMLHttpRequest' },
+        });
         if (!response.ok) {
             throw new Error(
                 `Download mislukt voor "${part.label}" (${response.status})`,

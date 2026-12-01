@@ -191,5 +191,6 @@
     "User": "Gebruiker",
     "Deleted user": "Verwijderde gebruiker",
     "Deleted part": "Verwijderde partij",
-    "No download logs found.": "Geen downloadlogboek gevonden."
+    "No download logs found.": "Geen downloadlogboek gevonden.",
+    "You must accept the terms of use first.": "Je moet eerst de gebruiksvoorwaarden accepteren."
 }

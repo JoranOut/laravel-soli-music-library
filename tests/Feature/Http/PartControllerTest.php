@@ -20,7 +20,7 @@ it('uploads a single part', function () {
     $piece = Piece::factory()->create();
     $instrumentType = InstrumentType::factory()->create();
 
-    $this->actingAs($user)
+    $this->actingAsRoles($user, ['admin'])
         ->withSession(['roles' => ['admin']])
         ->post("/muziekstukken/{$piece->id}/parts", [
             'parts' => [
@@ -48,7 +48,7 @@ it('uploads multiple parts at once', function () {
     $type1 = InstrumentType::factory()->create();
     $type2 = InstrumentType::factory()->create();
 
-    $this->actingAs($user)
+    $this->actingAsRoles($user, ['admin'])
         ->withSession(['roles' => ['admin']])
         ->post("/muziekstukken/{$piece->id}/parts", [
             'parts' => [
@@ -73,7 +73,7 @@ it('rejects non-PDF files', function () {
     $piece = Piece::factory()->create();
     $instrumentType = InstrumentType::factory()->create();
 
-    $this->actingAs($user)
+    $this->actingAsRoles($user, ['admin'])
         ->withSession(['roles' => ['admin']])
         ->post("/muziekstukken/{$piece->id}/parts", [
             'parts' => [
@@ -92,7 +92,7 @@ it('deletes a part and removes the file from disk', function () {
     $instrumentType = InstrumentType::factory()->create();
 
     // Upload first
-    $this->actingAs($user)
+    $this->actingAsRoles($user, ['admin'])
         ->withSession(['roles' => ['admin']])
         ->post("/muziekstukken/{$piece->id}/parts", [
             'parts' => [
@@ -108,7 +108,7 @@ it('deletes a part and removes the file from disk', function () {
     Storage::disk('sheets')->assertExists($filePath);
 
     // Delete
-    $this->actingAs($user)
+    $this->actingAsRoles($user, ['admin'])
         ->withSession(['roles' => ['admin']])
         ->delete("/muziekstukken/{$piece->id}/parts/{$part->id}")
         ->assertRedirect();
@@ -123,7 +123,7 @@ it('returns 404 when deleting a part from a different piece', function () {
     $piece2 = Piece::factory()->create();
     $part = Part::factory()->create(['piece_id' => $piece1->id]);
 
-    $this->actingAs($user)
+    $this->actingAsRoles($user, ['admin'])
         ->withSession(['roles' => ['admin']])
         ->delete("/muziekstukken/{$piece2->id}/parts/{$part->id}")
         ->assertNotFound();
@@ -169,7 +169,7 @@ it('denies non-editor users from uploading parts', function () {
     $piece = Piece::factory()->create();
     $instrumentType = InstrumentType::factory()->create();
 
-    $this->actingAs($user)
+    $this->actingAsRoles($user, ['member'])
         ->withSession(['roles' => ['member']])
         ->post("/muziekstukken/{$piece->id}/parts", [
             'parts' => [
@@ -189,7 +189,7 @@ it('denies non-editor users from deleting parts', function () {
     $piece = Piece::factory()->create();
     $part = Part::factory()->create(['piece_id' => $piece->id]);
 
-    $this->actingAs($user)
+    $this->actingAsRoles($user, ['member'])
         ->withSession(['roles' => ['member']])
         ->delete("/muziekstukken/{$piece->id}/parts/{$part->id}")
         ->assertForbidden();
@@ -226,7 +226,7 @@ it('denies users with empty roles array from part routes', function () {
     $piece = Piece::factory()->create();
     $instrumentType = InstrumentType::factory()->create();
 
-    $this->actingAs($user)
+    $this->actingAsRoles($user, [])
         ->withSession(['roles' => []])
         ->post("/muziekstukken/{$piece->id}/parts", [
             'parts' => [
@@ -276,7 +276,7 @@ it('allows all editor roles to upload and delete parts', function (string $role)
     $piece = Piece::factory()->create();
     $instrumentType = InstrumentType::factory()->create();
 
-    $this->actingAs($user)
+    $this->actingAsRoles($user, [$role])
         ->withSession(['roles' => [$role]])
         ->post("/muziekstukken/{$piece->id}/parts", [
             'parts' => [
@@ -291,7 +291,7 @@ it('allows all editor roles to upload and delete parts', function (string $role)
     $part = $piece->parts()->first();
     expect($part)->not->toBeNull();
 
-    $this->actingAs($user)
+    $this->actingAsRoles($user, [$role])
         ->withSession(['roles' => [$role]])
         ->delete("/muziekstukken/{$piece->id}/parts/{$part->id}")
         ->assertRedirect();
@@ -314,7 +314,7 @@ it('updates instrument_type_id on a part', function () {
         'is_conductor' => false,
     ]);
 
-    $this->actingAs($user)
+    $this->actingAsRoles($user, ['admin'])
         ->withSession(['roles' => ['admin']])
         ->put("/muziekstukken/{$piece->id}/parts/{$part->id}", [
             'instrument_type_id' => $newType->id,
@@ -334,7 +334,7 @@ it('updates is_conductor flag on a part', function () {
         'is_conductor' => false,
     ]);
 
-    $this->actingAs($user)
+    $this->actingAsRoles($user, ['admin'])
         ->withSession(['roles' => ['admin']])
         ->put("/muziekstukken/{$piece->id}/parts/{$part->id}", [
             'instrument_type_id' => $part->instrument_type_id,
@@ -351,7 +351,7 @@ it('validates instrument_type_id is required when updating a part', function () 
     $piece = Piece::factory()->create();
     $part = Part::factory()->create(['piece_id' => $piece->id]);
 
-    $this->actingAs($user)
+    $this->actingAsRoles($user, ['admin'])
         ->withSession(['roles' => ['admin']])
         ->put("/muziekstukken/{$piece->id}/parts/{$part->id}", [
             'is_conductor' => false,
@@ -364,7 +364,7 @@ it('validates instrument_type_id exists when updating a part', function () {
     $piece = Piece::factory()->create();
     $part = Part::factory()->create(['piece_id' => $piece->id]);
 
-    $this->actingAs($user)
+    $this->actingAsRoles($user, ['admin'])
         ->withSession(['roles' => ['admin']])
         ->put("/muziekstukken/{$piece->id}/parts/{$part->id}", [
             'instrument_type_id' => 99999,
@@ -379,7 +379,7 @@ it('returns 404 when updating a part from a different piece', function () {
     $piece2 = Piece::factory()->create();
     $part = Part::factory()->create(['piece_id' => $piece1->id]);
 
-    $this->actingAs($user)
+    $this->actingAsRoles($user, ['admin'])
         ->withSession(['roles' => ['admin']])
         ->put("/muziekstukken/{$piece2->id}/parts/{$part->id}", [
             'instrument_type_id' => $part->instrument_type_id,
@@ -408,7 +408,7 @@ it('denies non-editor users from updating parts', function () {
     $part = Part::factory()->create(['piece_id' => $piece->id]);
     $newType = InstrumentType::factory()->create();
 
-    $this->actingAs($user)
+    $this->actingAsRoles($user, ['member'])
         ->withSession(['roles' => ['member']])
         ->put("/muziekstukken/{$piece->id}/parts/{$part->id}", [
             'instrument_type_id' => $newType->id,
@@ -426,7 +426,7 @@ it('denies unrelated roles from updating parts', function (string $role) {
     $part = Part::factory()->create(['piece_id' => $piece->id]);
     $newType = InstrumentType::factory()->create();
 
-    $this->actingAs($user)
+    $this->actingAsRoles($user, [$role])
         ->withSession(['roles' => [$role]])
         ->put("/muziekstukken/{$piece->id}/parts/{$part->id}", [
             'instrument_type_id' => $newType->id,
@@ -444,7 +444,7 @@ it('allows all editor roles to update parts', function (string $role) {
     $newType = InstrumentType::factory()->create();
     $part = Part::factory()->create(['piece_id' => $piece->id]);
 
-    $this->actingAs($user)
+    $this->actingAsRoles($user, [$role])
         ->withSession(['roles' => [$role]])
         ->put("/muziekstukken/{$piece->id}/parts/{$part->id}", [
             'instrument_type_id' => $newType->id,
@@ -472,7 +472,7 @@ it('allows editor to download any part', function () {
 
     $url = URL::temporarySignedRoute('parts.download', now()->addDay(), ['part' => $part->id]);
 
-    $this->actingAs($user)
+    $this->actingAsRoles($user, ['admin'])
         ->withSession(['roles' => ['admin']])
         ->get($url)
         ->assertOk();
@@ -490,7 +490,7 @@ it('allows dirigent with download-score permission to download partituur parts',
 
     $url = URL::temporarySignedRoute('parts.download', now()->addDay(), ['part' => $part->id]);
 
-    $this->actingAs($user)
+    $this->actingAsRoles($user, ['dirigent'])
         ->withSession(['roles' => ['dirigent']])
         ->get($url)
         ->assertOk();
@@ -505,7 +505,7 @@ it('denies dirigent without download-score permission from downloading partituur
 
     $url = URL::temporarySignedRoute('parts.download', now()->addDay(), ['part' => $part->id]);
 
-    $this->actingAs($user)
+    $this->actingAsRoles($user, ['dirigent'])
         ->withSession(['roles' => ['dirigent']])
         ->get($url)
         ->assertForbidden();
@@ -522,7 +522,7 @@ it('denies dirigent download for non-partituur parts', function () {
 
     $url = URL::temporarySignedRoute('parts.download', now()->addDay(), ['part' => $part->id]);
 
-    $this->actingAs($user)
+    $this->actingAsRoles($user, ['dirigent'])
         ->withSession(['roles' => ['dirigent']])
         ->get($url)
         ->assertForbidden();
@@ -608,7 +608,7 @@ it('returns 403 for expired signed URL', function () {
 
     $url = URL::temporarySignedRoute('parts.download', now()->subMinute(), ['part' => $part->id]);
 
-    $this->actingAs($user)
+    $this->actingAsRoles($user, ['admin'])
         ->withSession(['roles' => ['admin']])
         ->get($url)
         ->assertForbidden();
@@ -625,7 +625,7 @@ it('creates a download log entry on download', function () {
 
     $url = URL::temporarySignedRoute('parts.download', now()->addDay(), ['part' => $part->id]);
 
-    $this->actingAs($user)
+    $this->actingAsRoles($user, ['admin'])
         ->withSession(['roles' => ['admin']])
         ->get($url)
         ->assertOk();
@@ -649,7 +649,7 @@ it('allows all editor roles to download any part', function (string $role) {
 
     $url = URL::temporarySignedRoute('parts.download', now()->addDay(), ['part' => $part->id]);
 
-    $this->actingAs($user)
+    $this->actingAsRoles($user, [$role])
         ->withSession(['roles' => [$role]])
         ->get($url)
         ->assertOk();
@@ -725,7 +725,7 @@ it('returns 403 for unsigned download URL', function () {
 
     Storage::disk('sheets')->put($part->file_path, 'pdf-content');
 
-    $this->actingAs($user)
+    $this->actingAsRoles($user, ['admin'])
         ->withSession(['roles' => ['admin']])
         ->get("/parts/{$part->id}/download")
         ->assertForbidden();
@@ -741,7 +741,7 @@ it('returns 403 for tampered signed download URL', function () {
     // Tamper with the signature
     $url .= 'tampered';
 
-    $this->actingAs($user)
+    $this->actingAsRoles($user, ['admin'])
         ->withSession(['roles' => ['admin']])
         ->get($url)
         ->assertForbidden();
@@ -762,7 +762,7 @@ it('download filename uses piece title and instrument type name', function () {
 
     $url = URL::temporarySignedRoute('parts.download', now()->addDay(), ['part' => $part->id]);
 
-    $response = $this->actingAs($user)
+    $response = $this->actingAsRoles($user, ['admin'])
         ->withSession(['roles' => ['admin']])
         ->get($url);
 
@@ -781,12 +781,12 @@ it('multiple downloads create multiple log entries', function () {
 
     $url = URL::temporarySignedRoute('parts.download', now()->addDay(), ['part' => $part->id]);
 
-    $this->actingAs($user)
+    $this->actingAsRoles($user, ['admin'])
         ->withSession(['roles' => ['admin']])
         ->get($url)
         ->assertOk();
 
-    $this->actingAs($user)
+    $this->actingAsRoles($user, ['admin'])
         ->withSession(['roles' => ['admin']])
         ->get($url)
         ->assertOk();
@@ -805,7 +805,7 @@ it('download log records hashed IP address', function () {
 
     $url = URL::temporarySignedRoute('parts.download', now()->addDay(), ['part' => $part->id]);
 
-    $this->actingAs($user)
+    $this->actingAsRoles($user, ['admin'])
         ->withSession(['roles' => ['admin']])
         ->get($url)
         ->assertOk();
@@ -832,7 +832,7 @@ it('denies member with only non-qualifying roles on download route', function ()
 
     $url = URL::temporarySignedRoute('parts.download', now()->addDay(), ['part' => $part->id]);
 
-    $this->actingAs($user)
+    $this->actingAsRoles($user, ['vrijwilliger'])
         ->withSession(['roles' => ['vrijwilliger']])
         ->get($url)
         ->assertForbidden();
@@ -847,7 +847,7 @@ it('uploads a part with voice', function () {
     $piece = Piece::factory()->create();
     $instrumentType = InstrumentType::factory()->create();
 
-    $this->actingAs($user)
+    $this->actingAsRoles($user, ['admin'])
         ->withSession(['roles' => ['admin']])
         ->post("/muziekstukken/{$piece->id}/parts", [
             'parts' => [
@@ -870,7 +870,7 @@ it('uploads a part without voice defaults to null', function () {
     $piece = Piece::factory()->create();
     $instrumentType = InstrumentType::factory()->create();
 
-    $this->actingAs($user)
+    $this->actingAsRoles($user, ['admin'])
         ->withSession(['roles' => ['admin']])
         ->post("/muziekstukken/{$piece->id}/parts", [
             'parts' => [
@@ -892,7 +892,7 @@ it('rejects voice of zero', function () {
     $piece = Piece::factory()->create();
     $instrumentType = InstrumentType::factory()->create();
 
-    $this->actingAs($user)
+    $this->actingAsRoles($user, ['admin'])
         ->withSession(['roles' => ['admin']])
         ->post("/muziekstukken/{$piece->id}/parts", [
             'parts' => [
@@ -911,7 +911,7 @@ it('rejects negative voice', function () {
     $piece = Piece::factory()->create();
     $instrumentType = InstrumentType::factory()->create();
 
-    $this->actingAs($user)
+    $this->actingAsRoles($user, ['admin'])
         ->withSession(['roles' => ['admin']])
         ->post("/muziekstukken/{$piece->id}/parts", [
             'parts' => [
@@ -933,7 +933,7 @@ it('updates part voice from null to 2', function () {
         'voice' => null,
     ]);
 
-    $this->actingAs($user)
+    $this->actingAsRoles($user, ['admin'])
         ->withSession(['roles' => ['admin']])
         ->put("/muziekstukken/{$piece->id}/parts/{$part->id}", [
             'instrument_type_id' => $part->instrument_type_id,
@@ -954,7 +954,7 @@ it('updates part voice from 2 to null', function () {
         'voice' => 2,
     ]);
 
-    $this->actingAs($user)
+    $this->actingAsRoles($user, ['admin'])
         ->withSession(['roles' => ['admin']])
         ->put("/muziekstukken/{$piece->id}/parts/{$part->id}", [
             'instrument_type_id' => $part->instrument_type_id,
@@ -972,7 +972,7 @@ it('rejects voice of zero on update', function () {
     $piece = Piece::factory()->create();
     $part = Part::factory()->create(['piece_id' => $piece->id]);
 
-    $this->actingAs($user)
+    $this->actingAsRoles($user, ['admin'])
         ->withSession(['roles' => ['admin']])
         ->put("/muziekstukken/{$piece->id}/parts/{$part->id}", [
             'instrument_type_id' => $part->instrument_type_id,
@@ -998,7 +998,7 @@ it('download filename includes voice when set', function () {
 
     $url = URL::temporarySignedRoute('parts.download', now()->addDay(), ['part' => $part->id]);
 
-    $response = $this->actingAs($user)
+    $response = $this->actingAsRoles($user, ['admin'])
         ->withSession(['roles' => ['admin']])
         ->get($url);
 
@@ -1022,7 +1022,7 @@ it('download filename omits voice when null', function () {
 
     $url = URL::temporarySignedRoute('parts.download', now()->addDay(), ['part' => $part->id]);
 
-    $response = $this->actingAs($user)
+    $response = $this->actingAsRoles($user, ['admin'])
         ->withSession(['roles' => ['admin']])
         ->get($url);
 
@@ -1043,7 +1043,7 @@ it('returns 404 when downloading a fileless part', function () {
 
     $url = URL::temporarySignedRoute('parts.download', now()->addDay(), ['part' => $part->id]);
 
-    $this->actingAs($user)
+    $this->actingAsRoles($user, ['admin'])
         ->withSession(['roles' => ['admin']])
         ->get($url)
         ->assertNotFound();
@@ -1058,7 +1058,7 @@ it('returns 404 when viewing a fileless part', function () {
 
     $url = URL::temporarySignedRoute('parts.view', now()->addDay(), ['part' => $part->id]);
 
-    $this->actingAs($user)
+    $this->actingAsRoles($user, ['admin'])
         ->withSession(['roles' => ['admin']])
         ->get($url)
         ->assertNotFound();
@@ -1071,7 +1071,7 @@ it('returns 404 when requesting download URL for a fileless part', function () {
     $piece = Piece::factory()->create();
     $part = Part::factory()->fileless()->create(['piece_id' => $piece->id]);
 
-    $this->actingAs($user)
+    $this->actingAsRoles($user, ['admin'])
         ->withSession(['roles' => ['admin']])
         ->get("/parts/{$part->id}/download-url")
         ->assertNotFound();
@@ -1084,7 +1084,7 @@ it('returns 404 when requesting view URL for a fileless part', function () {
     $piece = Piece::factory()->create();
     $part = Part::factory()->fileless()->create(['piece_id' => $piece->id]);
 
-    $this->actingAs($user)
+    $this->actingAsRoles($user, ['admin'])
         ->withSession(['roles' => ['admin']])
         ->get("/parts/{$part->id}/view-url")
         ->assertNotFound();
@@ -1095,7 +1095,7 @@ it('deletes a fileless part without storage errors', function () {
     $piece = Piece::factory()->create();
     $part = Part::factory()->fileless()->create(['piece_id' => $piece->id]);
 
-    $this->actingAs($user)
+    $this->actingAsRoles($user, ['admin'])
         ->withSession(['roles' => ['admin']])
         ->delete("/muziekstukken/{$piece->id}/parts/{$part->id}")
         ->assertRedirect();
@@ -1118,7 +1118,7 @@ it('deletes all parts and removes files from disk', function () {
     Storage::disk('sheets')->put($part1->file_path, 'pdf-content');
     Storage::disk('sheets')->put($part2->file_path, 'pdf-content');
 
-    $this->actingAs($user)
+    $this->actingAsRoles($user, ['admin'])
         ->withSession(['roles' => ['admin']])
         ->delete("/muziekstukken/{$piece->id}/parts")
         ->assertRedirect();
@@ -1137,7 +1137,7 @@ it('delete all parts handles mixed file and fileless parts', function () {
 
     Storage::disk('sheets')->put($filePart->file_path, 'pdf-content');
 
-    $this->actingAs($user)
+    $this->actingAsRoles($user, ['admin'])
         ->withSession(['roles' => ['admin']])
         ->delete("/muziekstukken/{$piece->id}/parts")
         ->assertRedirect();
@@ -1150,7 +1150,7 @@ it('delete all parts succeeds on piece with no parts', function () {
     $user = User::factory()->create();
     $piece = Piece::factory()->create();
 
-    $this->actingAs($user)
+    $this->actingAsRoles($user, ['admin'])
         ->withSession(['roles' => ['admin']])
         ->delete("/muziekstukken/{$piece->id}/parts")
         ->assertRedirect();
@@ -1166,7 +1166,7 @@ it('delete all parts does not affect parts of other pieces', function () {
 
     Part::factory()->create(['piece_id' => $piece->id]);
 
-    $this->actingAs($user)
+    $this->actingAsRoles($user, ['admin'])
         ->withSession(['roles' => ['admin']])
         ->delete("/muziekstukken/{$piece->id}/parts")
         ->assertRedirect();
@@ -1179,7 +1179,7 @@ it('delete all parts preserves the piece itself', function () {
     $piece = Piece::factory()->create();
     Part::factory()->count(3)->create(['piece_id' => $piece->id]);
 
-    $this->actingAs($user)
+    $this->actingAsRoles($user, ['admin'])
         ->withSession(['roles' => ['admin']])
         ->delete("/muziekstukken/{$piece->id}/parts")
         ->assertRedirect();
@@ -1203,7 +1203,7 @@ it('denies non-admin editor from deleting all parts', function () {
     $piece = Piece::factory()->create();
     $part = Part::factory()->create(['piece_id' => $piece->id]);
 
-    $this->actingAs($user)
+    $this->actingAsRoles($user, ['muziekbeheer'])
         ->withSession(['roles' => ['muziekbeheer']])
         ->delete("/muziekstukken/{$piece->id}/parts")
         ->assertForbidden();
@@ -1216,7 +1216,7 @@ it('denies non-admin roles from deleting all parts', function (string $role) {
     $piece = Piece::factory()->create();
     $part = Part::factory()->create(['piece_id' => $piece->id]);
 
-    $this->actingAs($user)
+    $this->actingAsRoles($user, [$role])
         ->withSession(['roles' => [$role]])
         ->delete("/muziekstukken/{$piece->id}/parts")
         ->assertForbidden();
@@ -1229,7 +1229,7 @@ it('denies users with no roles from deleting all parts', function () {
     $piece = Piece::factory()->create();
     $part = Part::factory()->create(['piece_id' => $piece->id]);
 
-    $this->actingAs($user)
+    $this->actingAsRoles($user, [])
         ->withSession(['roles' => []])
         ->delete("/muziekstukken/{$piece->id}/parts")
         ->assertForbidden();

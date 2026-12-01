@@ -19,6 +19,12 @@ class UserFactory extends Factory
             'email' => fake()->unique()->safeEmail(),
             'oidc_roles' => fake()->randomElements(['member', 'contributor', 'editor'], fake()->numberBetween(1, 3)),
             'oidc_assignments' => [],
+            'legal_agreement_accepted_at' => now(),
         ];
+    }
+
+    public function withoutLegalAgreement(): static
+    {
+        return $this->state(fn () => ['legal_agreement_accepted_at' => null]);
     }
 }

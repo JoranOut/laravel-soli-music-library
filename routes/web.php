@@ -10,6 +10,8 @@ use App\Http\Controllers\Auth\AuthController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\Muziekstukken\PartController;
 use App\Http\Controllers\Muziekstukken\PieceController;
+use App\Http\Middleware\EnsureLegalAgreementAccepted;
+use App\Http\Middleware\EnsureUserCanEditPiece;
 use App\Http\Middleware\EnsureUserHasMusicAccess;
 use App\Http\Middleware\EnsureUserIsAdmin;
 use App\Http\Middleware\EnsureUserIsEditor;
@@ -54,23 +56,24 @@ Route::middleware(['auth', 'can:manage-music-types'])->group(function () {
     Route::delete('/admin/music-types/{musicType}', [MusicTypeController::class, 'destroy'])->name('admin.music-types.destroy');
 });
 
-// Editor-only routes (CRUD) — registered first so /create matches before {piece}
+// Editor-only routes (CRUD) — registered first so /create matches before {piece}.
+// The role check is the coarse gate; each route also needs its permission from the role matrix.
 Route::middleware(['auth', EnsureUserIsEditor::class])->group(function () {
-    Route::get('/muziekstukken/create', [PieceController::class, 'create'])->name('muziekstukken.create');
-    Route::post('/muziekstukken', [PieceController::class, 'store'])->name('muziekstukken.store');
-    Route::post('/muziekstukken/{piece}/archive', [PieceController::class, 'archive'])->name('muziekstukken.archive');
-    Route::post('/muziekstukken/{piece}/restore', [PieceController::class, 'restore'])->name('muziekstukken.restore')->withTrashed();
-    Route::delete('/muziekstukken/{piece}', [PieceController::class, 'destroy'])->name('muziekstukken.destroy')->withTrashed();
-    Route::post('/muziekstukken/{piece}/parts', [PartController::class, 'store'])->name('muziekstukken.parts.store');
-    Route::put('/muziekstukken/{piece}/parts/{part}', [PartController::class, 'update'])->name('muziekstukken.parts.update');
-    Route::post('/muziekstukken/{piece}/parts/{part}/duplicate', [PartController::class, 'duplicate'])->name('muziekstukken.parts.duplicate');
-    Route::delete('/muziekstukken/{piece}/parts/{part}', [PartController::class, 'destroy'])->name('muziekstukken.parts.destroy');
-    Route::post('/muziekstukken/{piece}/audio', [PieceController::class, 'updateAudio'])->name('muziekstukken.audio.update');
-    Route::delete('/muziekstukken/{piece}/audio', [PieceController::class, 'deleteAudio'])->name('muziekstukken.audio.destroy');
+    Route::get('/muziekstukken/create', [PieceController::class, 'create'])->name('muziekstukken.create')->can('create muziekstukken');
+    Route::post('/muziekstukken', [PieceController::class, 'store'])->name('muziekstukken.store')->can('create muziekstukken');
+    Route::post('/muziekstukken/{piece}/archive', [PieceController::class, 'archive'])->name('muziekstukken.archive')->can('delete muziekstukken');
+    Route::post('/muziekstukken/{piece}/restore', [PieceController::class, 'restore'])->name('muziekstukken.restore')->withTrashed()->can('delete muziekstukken');
+    Route::delete('/muziekstukken/{piece}', [PieceController::class, 'destroy'])->name('muziekstukken.destroy')->withTrashed()->can('delete muziekstukken');
+    Route::post('/muziekstukken/{piece}/parts', [PartController::class, 'store'])->name('muziekstukken.parts.store')->can('create partijen');
+    Route::put('/muziekstukken/{piece}/parts/{part}', [PartController::class, 'update'])->name('muziekstukken.parts.update')->can('edit partijen');
+    Route::post('/muziekstukken/{piece}/parts/{part}/duplicate', [PartController::class, 'duplicate'])->name('muziekstukken.parts.duplicate')->can('create partijen');
+    Route::delete('/muziekstukken/{piece}/parts/{part}', [PartController::class, 'destroy'])->name('muziekstukken.parts.destroy')->can('delete partijen');
+    Route::post('/muziekstukken/{piece}/audio', [PieceController::class, 'updateAudio'])->name('muziekstukken.audio.update')->can('edit muziekstukken');
+    Route::delete('/muziekstukken/{piece}/audio', [PieceController::class, 'deleteAudio'])->name('muziekstukken.audio.destroy')->can('edit muziekstukken');
 });
 
 // Edit/update — editors AND dirigent (field restrictions enforced in controller)
-Route::middleware(['auth', EnsureUserIsEditorOrDirigent::class])->group(function () {
+Route::middleware(['auth', EnsureUserIsEditorOrDirigent::class, EnsureUserCanEditPiece::class])->group(function () {
     Route::get('/muziekstukken/{piece}/edit', [PieceController::class, 'edit'])->name('muziekstukken.edit')->withTrashed();
     Route::put('/muziekstukken/{piece}', [PieceController::class, 'update'])->name('muziekstukken.update')->withTrashed();
 });
@@ -86,23 +89,28 @@ Route::middleware(['auth', EnsureUserHasMusicAccess::class])->group(function () 
     Route::get('/muziekstukken/{piece}', [PieceController::class, 'show'])->name('muziekstukken.show');
     Route::get('/parts/{part}/download', [PartController::class, 'download'])
         ->name('parts.download')
+        ->middleware(EnsureLegalAgreementAccepted::class)
         ->middleware('signed');
     Route::get('/parts/{part}/download-url', [PartController::class, 'downloadUrl'])
-        ->name('parts.download-url');
+        ->name('parts.download-url')
+        ->middleware(EnsureLegalAgreementAccepted::class);
     Route::get('/parts/{part}/view/{filename?}', [PartController::class, 'view'])
         ->name('parts.view')
+        ->middleware(EnsureLegalAgreementAccepted::class)
         ->middleware('signed');
     Route::get('/parts/{part}/view-url', [PartController::class, 'viewUrl'])
-        ->name('parts.view-url');
+        ->name('parts.view-url')
+        ->middleware(EnsureLegalAgreementAccepted::class);
     Route::get('/muziekstukken/{piece}/audio', [PieceController::class, 'streamAudio'])
         ->name('muziekstukken.audio.stream')
+        ->middleware(EnsureLegalAgreementAccepted::class)
         ->middleware('signed');
 });
 
 Route::middleware(['auth', EnsureUserIsAdmin::class])->group(function () {
     Route::get('/admin/roles', [RolePermissionController::class, 'index'])->name('admin.roles');
     Route::put('/admin/roles/{role}', [RolePermissionController::class, 'update'])->name('admin.roles.update');
-    Route::delete('/muziekstukken/{piece}/parts', [PartController::class, 'destroyAll'])->name('muziekstukken.parts.destroy-all');
+    Route::delete('/muziekstukken/{piece}/parts', [PartController::class, 'destroyAll'])->name('muziekstukken.parts.destroy-all')->can('delete partijen');
 });
 
 Route::middleware(['auth', 'can:manage-instrument-aliases'])->group(function () {
