@@ -18,11 +18,20 @@ jobs:
     timeout-minutes: 30
 
     steps:
+      # A dispatch can name any branch or tag; production only takes main.
+      - name: Refuse any ref but main
+        if: github.ref != 'refs/heads/main'
+        run: |
+          echo "::error title=Deploy refused::Deploys run from main only; this run was dispatched on $GITHUB_REF."
+          exit 1
+
       - name: Checkout repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Setup PHP
-        uses: shivammathur/setup-php@v2
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
         env:
           update: true  # pre-installed PHP is otherwise left on an old patch
         with:
@@ -34,7 +43,7 @@ jobs:
         run: composer install --no-dev --optimize-autoloader --no-interaction --prefer-dist
 
       - name: Setup Node.js
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: '26'
           cache: 'npm'
@@ -46,13 +55,26 @@ jobs:
         run: npm run build
 
       - name: Setup SSH key
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.HETZNER_SSH_PRIVATE_KEY }}
+          SSH_HOST: ${{ secrets.HETZNER_SSH_HOST }}
+          SSH_KNOWN_HOSTS: ${{ secrets.HETZNER_SSH_KNOWN_HOSTS }}
         run: |
+          umask 077
           mkdir -p ~/.ssh
-          echo "${{ secrets.HETZNER_SSH_PRIVATE_KEY }}" > ~/.ssh/deploy_key
-          chmod 600 ~/.ssh/deploy_key
-          ssh-keyscan -H ${{ secrets.HETZNER_SSH_HOST }} >> ~/.ssh/known_hosts
+          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/deploy_key
+          if [ -n "$SSH_KNOWN_HOSTS" ]; then
+            printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          else
+            # Until the secret exists: trust whatever key the host presents now.
+            echo "::warning title=SSH host key not verified::HETZNER_SSH_KNOWN_HOSTS is empty, so the host key was fetched with ssh-keyscan and not checked. Store the server's host key in that secret."
+            ssh-keyscan -H "$SSH_HOST" >> ~/.ssh/known_hosts
+          fi
 
       - name: Deploy to staging
+        env:
+          SSH_USER: ${{ secrets.HETZNER_SSH_USER }}
+          SSH_HOST: ${{ secrets.HETZNER_SSH_HOST }}
         run: |
           rsync -azr --delete \
             --exclude='.env' \
@@ -61,12 +83,15 @@ jobs:
             --exclude='node_modules/' \
             --exclude='tests/' \
             --exclude='.github/' \
-            -e "ssh -i ~/.ssh/deploy_key" \
-            ./ ${{ secrets.HETZNER_SSH_USER }}@${{ secrets.HETZNER_SSH_HOST }}:/var/www/muzitheek.soli.nl/staging/
+            -e "ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=yes" \
+            ./ "$SSH_USER@$SSH_HOST:/var/www/muzitheek.soli.nl/staging/"
 
       - name: Run deploy script
+        env:
+          SSH_USER: ${{ secrets.HETZNER_SSH_USER }}
+          SSH_HOST: ${{ secrets.HETZNER_SSH_HOST }}
         run: |
-          ssh -i ~/.ssh/deploy_key ${{ secrets.HETZNER_SSH_USER }}@${{ secrets.HETZNER_SSH_HOST }} bash -s << 'DEPLOY_SCRIPT'
+          ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=yes "$SSH_USER@$SSH_HOST" bash -s << 'DEPLOY_SCRIPT'
           set -eEuo pipefail
 
           APP_DIR=/var/www/muzitheek.soli.nl
