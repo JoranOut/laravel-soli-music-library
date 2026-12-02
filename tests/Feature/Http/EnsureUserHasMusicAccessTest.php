@@ -9,12 +9,12 @@ use App\Models\User;
 // Deny access — no roles in session
 // ---------------------------------------------------------------------------
 
-it('denies access when no roles key in session', function () {
+it('sends a user without roles in the session back through the provider', function () {
     $user = User::factory()->create(['oidc_roles' => []]);
 
     $this->actingAs($user)
         ->get('/muziekstukken')
-        ->assertForbidden();
+        ->assertRedirect('/auth/redirect');
 });
 
 it('denies access when roles array is empty', function () {
@@ -52,13 +52,22 @@ it('allows muziekbeheer role through', function () {
 // Allow dirigent role
 // ---------------------------------------------------------------------------
 
-it('allows dirigent role through', function () {
+it('allows dirigent with an orchestra assignment through', function () {
+    $user = User::factory()->create();
+
+    $this->actingAs($user)
+        ->withSession(dirigentSession())
+        ->get('/muziekstukken')
+        ->assertOk();
+});
+
+it('denies dirigent without an orchestra assignment', function () {
     $user = User::factory()->create();
 
     $this->actingAs($user)
         ->withSession(['roles' => ['dirigent']])
         ->get('/muziekstukken')
-        ->assertOk();
+        ->assertForbidden();
 });
 
 // ---------------------------------------------------------------------------
@@ -149,7 +158,7 @@ it('allows user with mixed roles including dirigent', function () {
     $user = User::factory()->create();
 
     $this->actingAs($user)
-        ->withSession(['roles' => ['member', 'dirigent']])
+        ->withSession([...dirigentSession(), 'roles' => ['member', 'dirigent']])
         ->get('/muziekstukken')
         ->assertOk();
 });
@@ -182,7 +191,7 @@ it('allows dirigent to access show route', function () {
     $piece = Piece::factory()->create();
 
     $this->actingAs($user)
-        ->withSession(['roles' => ['dirigent']])
+        ->withSession(dirigentSession($piece))
         ->get("/muziekstukken/{$piece->id}")
         ->assertOk();
 });
@@ -202,6 +211,7 @@ it('allows member with assignments on show route', function () {
     $orchestra = Orchestra::factory()->create();
     $instrumentType = InstrumentType::factory()->create();
     $piece = Piece::factory()->create();
+    $piece->speelperiodes()->create(['van' => now(), 'orchestra_id' => $orchestra->id]);
 
     $this->actingAs($user)
         ->withSession([
