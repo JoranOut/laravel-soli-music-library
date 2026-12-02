@@ -50,6 +50,8 @@ return [
 
     'soli_admin_webhook' => [
         'secret' => env('SOLI_ADMIN_WEBHOOK_SECRET'),
+        'tolerance' => (int) env('SOLI_ADMIN_WEBHOOK_TOLERANCE', 300),
+        'allow_legacy_signature' => (bool) env('SOLI_ADMIN_WEBHOOK_ALLOW_LEGACY_SIGNATURE', true),
     ],
 
     'soli_instruments_api' => [

@@ -9,3 +9,16 @@ The deploy script is the one from `laravel-soli-administration` with `muzitheek.
 ## PHP version
 
 `.php-version` holds the PHP patch production must run at least. This app shares its Hetzner server, and that server's PHP, with `laravel-soli-administration`, so keep both pins equal; the setup is identical and documented in that repo's `CLAUDE.md` under "PHP version". In short: CI reads the pin, `scripts/check-php-version.sh` keeps Sail, `config.platform.php` and the workflows in line with it, Renovate bumps the patch, and the deploy refuses a server running an older PHP.
+
+## Webhook
+
+`POST /api/webhooks/admin` (`VerifyWebhookSignature`, then `WebhookController`) handles `catalog.updated` and `assignment.changed`. Nothing sends it yet: the administration app has no sender on any branch, and PLAN.md lists the sender as Phase 10.
+
+A sender signs a timestamp together with the body:
+
+- `X-Webhook-Timestamp`: Unix seconds, digits only.
+- `X-Webhook-Signature`: `sha256=` + hex `hash_hmac('sha256', "{timestamp}.{raw body}", SOLI_ADMIN_WEBHOOK_SECRET)`.
+
+The receiver rejects a timestamp more than `SOLI_ADMIN_WEBHOOK_TOLERANCE` seconds (default 300) from its own clock, in either direction, and accepts each signature once (`Cache::add`, so the cache store must be shared across workers). A sender that retries must re-sign with a new timestamp.
+
+`SOLI_ADMIN_WEBHOOK_ALLOW_LEGACY_SIGNATURE` (default `true`) keeps the old scheme alive: no timestamp header, signature over the body alone, replayable forever. A request that carries a timestamp header always goes through the new check. The end state is the flag set to `false`. Since nothing sends the old scheme today, you can set it to `false` on the next deploy. Once a sender exists, deploy in this order: this receiver, then the sender with timestamps, then the flag to `false` and `php artisan config:cache`. Then remove the flag and the legacy branch from the code.
