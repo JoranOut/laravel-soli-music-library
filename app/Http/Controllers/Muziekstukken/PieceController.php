@@ -497,8 +497,9 @@ class PieceController extends Controller
     {
         $incomingIds = collect($speelperiodes)->pluck('id')->filter()->toArray();
 
-        // Delete omitted records
-        $piece->speelperiodes()->whereNotIn('id', $incomingIds)->delete();
+        if (auth()->user()?->can('delete speelperiode')) {
+            $piece->speelperiodes()->whereNotIn('id', $incomingIds)->delete();
+        }
 
         foreach ($speelperiodes as $speelperiodeData) {
             if (! empty($speelperiodeData['id'])) {
