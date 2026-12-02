@@ -191,7 +191,6 @@ export default function Show({
     instrumentTypes,
     orchestras,
     canEdit,
-    canEditSpeelperiodes,
     canCreateSpeelperiodes,
 }: Props) {
     const { t } = useTranslation();
