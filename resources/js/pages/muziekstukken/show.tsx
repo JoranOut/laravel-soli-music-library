@@ -55,6 +55,7 @@ type Props = {
     orchestras: Orchestra[];
     canEdit: boolean;
     canEditSpeelperiodes: boolean;
+    canCreateSpeelperiodes: boolean;
 };
 
 function Field({ label, value }: { label: string; value: string | null }) {
@@ -190,7 +191,7 @@ export default function Show({
     instrumentTypes,
     orchestras,
     canEdit,
-    canEditSpeelperiodes,
+    canCreateSpeelperiodes,
 }: Props) {
     const { t } = useTranslation();
     const { isPlaying, isCurrentTrack, toggle } = useAudioPlayer();
@@ -263,7 +264,7 @@ export default function Show({
                             title={`${piece.archive_number ? piece.archive_number + ' — ' : ''}${piece.title}`}
                         />
                         <div className="flex items-center gap-2">
-                            {canEditSpeelperiodes && (
+                            {canCreateSpeelperiodes && (
                                 <Button
                                     variant="outline"
                                     onClick={() => {

@@ -61,13 +61,13 @@ it('allows dirigent with an orchestra assignment through', function () {
         ->assertOk();
 });
 
-it('denies dirigent without an orchestra assignment', function () {
+it('allows dirigent without an orchestra assignment through', function () {
     $user = User::factory()->create();
 
     $this->actingAs($user)
         ->withSession(['roles' => ['dirigent']])
         ->get('/muziekstukken')
-        ->assertForbidden();
+        ->assertOk();
 });
 
 // ---------------------------------------------------------------------------
