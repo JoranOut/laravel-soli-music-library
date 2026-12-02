@@ -65,8 +65,8 @@ it('denies member role on all piece routes', function () {
 it('denies users with no roles in session', function () {
     $user = User::factory()->create(['oidc_roles' => []]);
 
-    $this->actingAs($user)->get('/muziekstukken')->assertForbidden();
-    $this->actingAs($user)->post('/muziekstukken', ['title' => 'Hack'])->assertForbidden();
+    $this->actingAs($user)->withSession(['roles' => []])->get('/muziekstukken')->assertForbidden();
+    $this->actingAs($user)->withSession(['roles' => []])->post('/muziekstukken', ['title' => 'Hack'])->assertForbidden();
     expect(Piece::count())->toBe(0);
 });
 

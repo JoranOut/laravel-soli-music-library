@@ -9,6 +9,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 
 class WebhookController extends Controller
 {
@@ -48,8 +49,18 @@ class WebhookController extends Controller
             return;
         }
 
-        DB::table('sessions')->where('user_id', $user->id)->delete();
+        DB::transaction(function () use ($user) {
+            $user->forceFill([
+                'oidc_roles' => null,
+                'oidc_assignments' => null,
+                'remember_token' => Str::random(60),
+            ])->save();
 
-        Log::info("Webhook: invalidated sessions for user {$user->id}");
+            $user->syncRoles([]);
+
+            DB::table('sessions')->where('user_id', $user->id)->delete();
+        });
+
+        Log::info("Webhook: revoked access for user {$user->id} until the next login");
     }
 }

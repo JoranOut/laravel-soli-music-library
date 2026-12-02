@@ -204,6 +204,7 @@ it('denies users with no roles from part routes', function () {
     $part = Part::factory()->create(['piece_id' => $piece->id]);
 
     $this->actingAs($user)
+        ->withSession(['roles' => []])
         ->post("/muziekstukken/{$piece->id}/parts", [
             'parts' => [
                 [
@@ -822,6 +823,7 @@ it('denies member without any roles on download route', function () {
     $url = URL::temporarySignedRoute('parts.download', now()->addDay(), ['part' => $part->id]);
 
     $this->actingAs($user)
+        ->withSession(['roles' => []])
         ->get($url)
         ->assertForbidden();
 });
