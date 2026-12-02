@@ -44,16 +44,22 @@ class MusicAccessService
             ->toArray();
     }
 
+    /** Editors and conductors browse the whole library; members only their orchestras. */
+    public function canBrowseAllPieces(): bool
+    {
+        return $this->isEditor() || $this->isDirigent();
+    }
+
     /**
      * Limits a piece query to pieces with a current speelperiode in one of the
-     * user's orchestras. Editors see everything; conductors are scoped like members.
+     * user's orchestras, unless the user browses the whole library.
      *
      * @param  Builder<Piece>  $query
      * @return Builder<Piece>
      */
     public function scopeAccessiblePieces(Builder $query): Builder
     {
-        if ($this->isEditor()) {
+        if ($this->canBrowseAllPieces()) {
             return $query;
         }
 
@@ -64,7 +70,7 @@ class MusicAccessService
 
     public function canAccessPiece(Piece $piece): bool
     {
-        if ($this->isEditor()) {
+        if ($this->canBrowseAllPieces()) {
             return true;
         }
 
