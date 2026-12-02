@@ -61,6 +61,7 @@ class PermissionMatrix
             'download-score partijen',
             'view speelperiode',
             'create speelperiode',
+            'edit speelperiode',
         ],
         'member' => [
             'view muziekstukken',

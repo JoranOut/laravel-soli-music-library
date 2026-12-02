@@ -119,7 +119,27 @@ describe('dirigent', function () {
         expect($this->otherPiece->orchestras()->pluck('orchestras.id')->all())->toContain($this->own->id);
     });
 
-    it('cannot change piece details or existing speelperiodes', function () {
+    it('can edit and end a play period', function () {
+        $speelperiode = $this->otherPiece->speelperiodes()->first();
+
+        $this->actingAs(($this->userWithRole)('dirigent'))
+            ->withSession(['roles' => ['dirigent']])
+            ->put("/muziekstukken/{$this->otherPiece->id}", ['speelperiodes' => [[
+                'id' => $speelperiode->id,
+                'orchestra_id' => $this->own->id,
+                'van' => '2026-01-01',
+                'tot' => '2026-06-30',
+                'details' => 'Voorjaarsconcert',
+            ]]])
+            ->assertRedirect();
+
+        expect($speelperiode->refresh())
+            ->orchestra_id->toBe($this->own->id)
+            ->details->toBe('Voorjaarsconcert')
+            ->and($speelperiode->tot->toDateString())->toBe('2026-06-30');
+    });
+
+    it('cannot change piece details or delete a play period', function () {
         $title = $this->otherPiece->title;
 
         $this->actingAs(($this->userWithRole)('dirigent'))
@@ -135,6 +155,15 @@ describe('dirigent', function () {
 });
 
 describe('editor', function () {
+    it('deletes a play period left out of the update', function () {
+        $this->actingAs(($this->userWithRole)('admin'))
+            ->withSession(['roles' => ['admin']])
+            ->put("/muziekstukken/{$this->otherPiece->id}", ['title' => $this->otherPiece->title, 'speelperiodes' => []])
+            ->assertRedirect();
+
+        expect($this->otherPiece->speelperiodes()->count())->toBe(0);
+    });
+
     it('keeps access to pieces of every orchestra', function (string $role) {
         $this->actingAs(($this->userWithRole)($role))->withSession(['roles' => [$role]]);
 

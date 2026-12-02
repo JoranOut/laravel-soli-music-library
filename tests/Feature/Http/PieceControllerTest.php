@@ -853,8 +853,9 @@ it('dirigent update only changes usages and ignores title', function () {
 
     $piece->refresh();
     expect($piece->title)->toBe('Original Title');
-    expect($piece->speelperiodes)->toHaveCount(1);
-    expect($piece->speelperiodes->first()->orchestra_id)->toBe($orchestra->id);
+    // The conductor's own play period stays: leaving it out does not delete it.
+    expect($piece->speelperiodes)->toHaveCount(2);
+    expect($piece->speelperiodes->pluck('orchestra_id'))->toContain($orchestra->id);
 });
 
 it('member cannot access edit page', function () {
