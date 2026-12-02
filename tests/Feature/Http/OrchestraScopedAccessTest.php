@@ -75,48 +75,62 @@ describe('member', function () {
 });
 
 describe('dirigent', function () {
-    it('lists only pieces of their own orchestras', function () {
+    it('lists the pieces of every orchestra', function () {
         $this->actingAs(($this->userWithRole)('dirigent'))
             ->withSession(($this->assigned)('dirigent'))
             ->get('/muziekstukken')
             ->assertOk()
-            ->assertInertia(fn (AssertableInertia $page) => $page
-                ->has('pieces.data', 1)
-                ->where('pieces.data.0.id', $this->ownPiece->id)
-            );
+            ->assertInertia(fn (AssertableInertia $page) => $page->has('pieces.data', 2));
     });
 
-    it('can open a piece of their own orchestra and download its score', function () {
-        $score = Part::factory()->partituur()->create(['piece_id' => $this->ownPiece->id]);
-        Storage::disk('sheets')->put($score->file_path, 'pdf');
-
-        $this->actingAs(($this->userWithRole)('dirigent'))->withSession(($this->assigned)('dirigent'));
-
-        $this->get("/muziekstukken/{$this->ownPiece->id}")->assertOk();
-        $this->get(($this->audioUrl)($this->ownPiece))->assertOk();
-        $this->get(URL::temporarySignedRoute('parts.download', now()->addHour(), ['part' => $score->id]))->assertOk();
-    });
-
-    it('cannot open, edit, stream or download the score of a piece of another orchestra', function () {
+    it('can open any piece and download its score, also without an orchestra assignment', function (bool $assigned) {
         $score = Part::factory()->partituur()->create(['piece_id' => $this->otherPiece->id]);
         Storage::disk('sheets')->put($score->file_path, 'pdf');
 
+        $this->actingAs(($this->userWithRole)('dirigent'))
+            ->withSession($assigned ? ($this->assigned)('dirigent') : ['roles' => ['dirigent']]);
+
+        $this->get('/muziekstukken')->assertOk();
+        $this->get("/muziekstukken/{$this->otherPiece->id}")->assertOk();
+        $this->get(($this->audioUrl)($this->otherPiece))->assertOk();
+        $this->get(URL::temporarySignedRoute('parts.download', now()->addHour(), ['part' => $score->id]))->assertOk();
+    })->with([true, false]);
+
+    it('cannot download an individual part, not even in their own orchestra', function () {
+        $part = Part::factory()->create([
+            'piece_id' => $this->ownPiece->id,
+            'instrument_type_id' => $this->instrument->id,
+            'is_conductor' => false,
+        ]);
+        Storage::disk('sheets')->put($part->file_path, 'pdf');
+
         $this->actingAs(($this->userWithRole)('dirigent'))->withSession(($this->assigned)('dirigent'));
 
-        $this->get("/muziekstukken/{$this->otherPiece->id}")->assertForbidden();
-        $this->get("/muziekstukken/{$this->otherPiece->id}/edit")->assertForbidden();
-        $this->put("/muziekstukken/{$this->otherPiece->id}", [])->assertForbidden();
-        $this->get(($this->audioUrl)($this->otherPiece))->assertForbidden();
-        $this->get(URL::temporarySignedRoute('parts.download', now()->addHour(), ['part' => $score->id]))->assertForbidden();
-        $this->get("/parts/{$score->id}/view-url")->assertForbidden();
+        $this->get(URL::temporarySignedRoute('parts.download', now()->addHour(), ['part' => $part->id]))->assertForbidden();
+        $this->get("/parts/{$part->id}/view-url")->assertForbidden();
     });
 
-    it('is refused when the role comes without an orchestra assignment', function () {
-        $this->actingAs(($this->userWithRole)('dirigent'))->withSession(['roles' => ['dirigent']]);
+    it('can assign a piece to an orchestra', function () {
+        $this->actingAs(($this->userWithRole)('dirigent'))
+            ->withSession(['roles' => ['dirigent']])
+            ->post("/muziekstukken/{$this->otherPiece->id}/speelperiodes", ['orchestra_id' => $this->own->id])
+            ->assertRedirect();
 
-        $this->get('/muziekstukken')->assertForbidden();
-        $this->get("/muziekstukken/{$this->ownPiece->id}")->assertForbidden();
-        $this->get(($this->audioUrl)($this->ownPiece))->assertForbidden();
+        expect($this->otherPiece->orchestras()->pluck('orchestras.id')->all())->toContain($this->own->id);
+    });
+
+    it('cannot change piece details or existing speelperiodes', function () {
+        $title = $this->otherPiece->title;
+
+        $this->actingAs(($this->userWithRole)('dirigent'))
+            ->withSession(['roles' => ['dirigent']])
+            ->put("/muziekstukken/{$this->otherPiece->id}", ['title' => 'Changed', 'speelperiodes' => []]);
+
+        expect($this->otherPiece->refresh()->title)->toBe($title)
+            ->and($this->otherPiece->speelperiodes()->count())->toBe(1);
+
+        $this->post("/muziekstukken/{$this->otherPiece->id}/archive")->assertForbidden();
+        $this->delete("/muziekstukken/{$this->otherPiece->id}")->assertForbidden();
     });
 });
 

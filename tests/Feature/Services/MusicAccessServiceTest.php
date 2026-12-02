@@ -216,18 +216,19 @@ it('visibleParts returns multiple conductor parts with download-score', function
     expect($parts)->toHaveCount(2);
 });
 
-it('visibleParts hides conductor parts of pieces outside the conductor\'s orchestras', function () {
+it('visibleParts gives a conductor only the score of a piece outside their orchestras', function () {
     $user = User::factory()->create();
     $this->actingAs($user);
     Permission::findOrCreate('download-score partijen');
     $user->givePermissionTo('download-score partijen');
 
     $piece = Piece::factory()->create();
-    Part::factory()->partituur()->create(['piece_id' => $piece->id]);
+    $score = Part::factory()->partituur()->create(['piece_id' => $piece->id]);
+    Part::factory()->create(['piece_id' => $piece->id, 'is_conductor' => false]);
 
     session(dirigentSession());
 
-    expect(app(MusicAccessService::class)->visibleParts($piece))->toHaveCount(0);
+    expect(app(MusicAccessService::class)->visibleParts($piece)->pluck('id')->all())->toBe([$score->id]);
 });
 
 // ---------------------------------------------------------------------------

@@ -35,9 +35,8 @@ export function AppSidebar() {
     const { t } = useTranslation();
     const roles: string[] = auth.roles ?? [];
     const isEditor = roles.includes('admin') || roles.includes('muziekbeheer');
-    const isScopedDirigent =
-        roles.includes('dirigent') && (auth.orchestras ?? []).length > 0;
-    const canSeeAllPieces = isEditor || isScopedDirigent;
+    const isDirigent = roles.includes('dirigent');
+    const canSeeAllPieces = isEditor || isDirigent;
 
     const navItems: NavItem[] = [
         {
@@ -59,7 +58,9 @@ export function AppSidebar() {
             title: t('All Pieces'),
             href: '/muziekstukken',
             icon: Library,
-            ...(isScopedDirigent ? { children: orchestraChildren } : {}),
+            ...(isDirigent && orchestraChildren.length > 0
+                ? { children: orchestraChildren }
+                : {}),
         });
     }
 

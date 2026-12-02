@@ -401,7 +401,7 @@ it('allows dirigent to access show', function () {
         ->assertOk();
 });
 
-it('dirigent sees all pieces of their own orchestras on index', function () {
+it('dirigent sees the pieces of every orchestra on index', function () {
     $user = User::factory()->create();
     $pieces = Piece::factory()->count(3)->create();
     Piece::factory()->create();
@@ -411,7 +411,7 @@ it('dirigent sees all pieces of their own orchestras on index', function () {
         ->get('/muziekstukken')
         ->assertOk()
         ->assertInertia(fn ($page) => $page
-            ->has('pieces.data', 3)
+            ->has('pieces.data', 4)
         );
 });
 

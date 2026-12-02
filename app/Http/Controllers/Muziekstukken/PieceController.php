@@ -169,6 +169,7 @@ class PieceController extends Controller
             'instrumentTypes' => InstrumentType::with('instrumentFamily')->orderBy('sort_order')->get(),
             'canEdit' => $canEdit,
             'canEditSpeelperiodes' => auth()->user()?->can('edit speelperiode') ?? false,
+            'canCreateSpeelperiodes' => auth()->user()?->can('create speelperiode') ?? false,
             'orchestras' => Orchestra::where('is_active', true)->orderBy('sort_order')->get(),
         ]);
     }

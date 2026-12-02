@@ -16,8 +16,7 @@ class EnsureUserHasMusicAccess
             abort(403, __('You do not have permission to access this application.'));
         }
 
-        $editorRoles = ['admin', 'muziekbeheer'];
-        if (array_intersect($editorRoles, $roles)) {
+        if (array_intersect(['admin', 'muziekbeheer', 'dirigent'], $roles)) {
             return $next($request);
         }
 
