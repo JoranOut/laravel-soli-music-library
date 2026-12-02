@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\InstrumentType;
 use App\Models\Part;
 use App\Models\Piece;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 
 class MusicAccessService
@@ -43,6 +44,33 @@ class MusicAccessService
             ->toArray();
     }
 
+    /**
+     * Limits a piece query to pieces with a current speelperiode in one of the
+     * user's orchestras. Editors see everything; conductors are scoped like members.
+     *
+     * @param  Builder<Piece>  $query
+     * @return Builder<Piece>
+     */
+    public function scopeAccessiblePieces(Builder $query): Builder
+    {
+        if ($this->isEditor()) {
+            return $query;
+        }
+
+        $orchestraIds = $this->getOrchestraIds();
+
+        return $query->whereHas('orchestras', fn ($q) => $q->whereIn('orchestras.id', $orchestraIds));
+    }
+
+    public function canAccessPiece(Piece $piece): bool
+    {
+        if ($this->isEditor()) {
+            return true;
+        }
+
+        return $this->scopeAccessiblePieces(Piece::withTrashed()->whereKey($piece->getKey()))->exists();
+    }
+
     /** @return Collection<int, Part> */
     public function visibleParts(Piece $piece): Collection
     {
@@ -52,6 +80,10 @@ class MusicAccessService
 
         if ($user?->can('download-all partijen')) {
             return $parts;
+        }
+
+        if (! $this->canAccessPiece($piece)) {
+            return collect();
         }
 
         $visible = collect();

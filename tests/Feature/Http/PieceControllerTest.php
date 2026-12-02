@@ -357,7 +357,7 @@ it('returns canEdit false for dirigent on index', function () {
     $user = User::factory()->create();
 
     $this->actingAs($user)
-        ->withSession(['roles' => ['dirigent']])
+        ->withSession(dirigentSession())
         ->get('/muziekstukken')
         ->assertOk()
         ->assertInertia(fn ($page) => $page
@@ -370,7 +370,7 @@ it('returns canEdit true for dirigent on show', function () {
     $piece = Piece::factory()->create();
 
     $this->actingAs($user)
-        ->withSession(['roles' => ['dirigent']])
+        ->withSession(dirigentSession($piece))
         ->get("/muziekstukken/{$piece->id}")
         ->assertOk()
         ->assertInertia(fn ($page) => $page
@@ -386,7 +386,7 @@ it('allows dirigent to access index', function () {
     $user = User::factory()->create();
 
     $this->actingAs($user)
-        ->withSession(['roles' => ['dirigent']])
+        ->withSession(dirigentSession())
         ->get('/muziekstukken')
         ->assertOk();
 });
@@ -396,17 +396,18 @@ it('allows dirigent to access show', function () {
     $piece = Piece::factory()->create();
 
     $this->actingAs($user)
-        ->withSession(['roles' => ['dirigent']])
+        ->withSession(dirigentSession($piece))
         ->get("/muziekstukken/{$piece->id}")
         ->assertOk();
 });
 
-it('dirigent sees all pieces on index', function () {
+it('dirigent sees all pieces of their own orchestras on index', function () {
     $user = User::factory()->create();
-    Piece::factory()->count(3)->create();
+    $pieces = Piece::factory()->count(3)->create();
+    Piece::factory()->create();
 
     $this->actingAs($user)
-        ->withSession(['roles' => ['dirigent']])
+        ->withSession(dirigentSession(...$pieces->all()))
         ->get('/muziekstukken')
         ->assertOk()
         ->assertInertia(fn ($page) => $page
@@ -424,7 +425,7 @@ it('show returns only conductor parts for dirigent with download-score permissio
     Part::factory()->create(['piece_id' => $piece->id, 'is_conductor' => false]);
 
     $this->actingAs($user)
-        ->withSession(['roles' => ['dirigent']])
+        ->withSession(dirigentSession($piece))
         ->get("/muziekstukken/{$piece->id}")
         ->assertOk()
         ->assertInertia(fn ($page) => $page
@@ -699,7 +700,7 @@ it('show returns empty parts for dirigent when piece has no conductor parts', fu
     Part::factory()->count(2)->create(['piece_id' => $piece->id, 'is_conductor' => false]);
 
     $this->actingAs($user)
-        ->withSession(['roles' => ['dirigent']])
+        ->withSession(dirigentSession($piece))
         ->get("/muziekstukken/{$piece->id}")
         ->assertOk()
         ->assertInertia(fn ($page) => $page
@@ -707,7 +708,7 @@ it('show returns empty parts for dirigent when piece has no conductor parts', fu
         );
 });
 
-it('show returns empty parts for member when piece is not in their orchestra', function () {
+it('show is forbidden for member when piece is not in their orchestra', function () {
     $user = User::factory()->create();
     Permission::findOrCreate('download-assigned partijen');
     $user->givePermissionTo('download-assigned partijen');
@@ -729,10 +730,7 @@ it('show returns empty parts for member when piece is not in their orchestra', f
     $this->actingAs($user)
         ->withSession($session)
         ->get("/muziekstukken/{$piece->id}")
-        ->assertOk()
-        ->assertInertia(fn ($page) => $page
-            ->has('parts', 0)
-        );
+        ->assertForbidden();
 });
 
 it('orchestra filter excludes past usages by default', function () {
@@ -785,7 +783,13 @@ it('dirigent can use orchestra filter on index', function () {
     $piece2->speelperiodes()->create(['van' => now(), 'orchestra_id' => $orchestra2->id]);
 
     $this->actingAs($user)
-        ->withSession(['roles' => ['dirigent']])
+        ->withSession([
+            'roles' => ['dirigent'],
+            'resolved_assignments' => [
+                ['orchestra_id' => $orchestra1->id, 'instrument_type_id' => InstrumentType::factory()->create()->id],
+                ['orchestra_id' => $orchestra2->id, 'instrument_type_id' => InstrumentType::factory()->create()->id],
+            ],
+        ])
         ->get("/muziekstukken?orchestra={$orchestra1->id}")
         ->assertOk()
         ->assertInertia(fn ($page) => $page
@@ -819,7 +823,7 @@ it('dirigent can access edit page and receives canEditAllFields false', function
     $piece = Piece::factory()->create();
 
     $this->actingAs($user)
-        ->withSession(['roles' => ['dirigent']])
+        ->withSession(dirigentSession($piece))
         ->get("/muziekstukken/{$piece->id}/edit")
         ->assertOk()
         ->assertInertia(fn ($page) => $page
@@ -838,7 +842,7 @@ it('dirigent update only changes usages and ignores title', function () {
     $orchestra = Orchestra::factory()->create();
 
     $this->actingAs($user)
-        ->withSession(['roles' => ['dirigent']])
+        ->withSession(dirigentSession($piece))
         ->put("/muziekstukken/{$piece->id}", [
             'title' => 'Hacked Title',
             'speelperiodes' => [
@@ -1076,7 +1080,7 @@ it('edit page returns canArchive false for dirigent', function () {
     $piece = Piece::factory()->create();
 
     $this->actingAs($user)
-        ->withSession(['roles' => ['dirigent']])
+        ->withSession(dirigentSession($piece))
         ->get("/muziekstukken/{$piece->id}/edit")
         ->assertOk()
         ->assertInertia(fn ($page) => $page
@@ -1496,11 +1500,11 @@ it('member can use more filters within their orchestras', function () {
 
 it('dirigent can use more filters on index', function () {
     $user = User::factory()->create();
-    Piece::factory()->create(['music_type' => 'Concert']);
-    Piece::factory()->create(['music_type' => 'Loopmars']);
+    $concert = Piece::factory()->create(['music_type' => 'Concert']);
+    $mars = Piece::factory()->create(['music_type' => 'Loopmars']);
 
     $this->actingAs($user)
-        ->withSession(['roles' => ['dirigent']])
+        ->withSession(dirigentSession($concert, $mars))
         ->get('/muziekstukken?music_type=Concert')
         ->assertOk()
         ->assertInertia(fn ($page) => $page
@@ -2004,10 +2008,10 @@ it('dirigent can use voice filter', function () {
     Part::factory()->create(['piece_id' => $piece->id, 'instrument_type_id' => $type->id, 'voice' => 1]);
     Part::factory()->create(['piece_id' => $piece->id, 'instrument_type_id' => $type->id, 'voice' => 2]);
 
-    Piece::factory()->create(); // no parts
+    $other = Piece::factory()->create(); // no parts
 
     $this->actingAs($user)
-        ->withSession(['roles' => ['dirigent']])
+        ->withSession(dirigentSession($piece, $other))
         ->get("/muziekstukken?instruments={$type->id}:2")
         ->assertOk()
         ->assertInertia(fn ($page) => $page

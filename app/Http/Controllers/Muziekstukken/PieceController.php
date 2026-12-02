@@ -26,13 +26,7 @@ class PieceController extends Controller
         $access = app(MusicAccessService::class);
         $canEdit = $access->isEditor();
 
-        $query = Piece::with('orchestras')->withCount('parts');
-
-        // Members only see pieces from their orchestras
-        if (! $canEdit && ! $access->isDirigent()) {
-            $orchestraIds = $access->getOrchestraIds();
-            $query->whereHas('orchestras', fn ($q) => $q->whereIn('orchestras.id', $orchestraIds));
-        }
+        $query = $access->scopeAccessiblePieces(Piece::with('orchestras')->withCount('parts'));
 
         if ($search = $request->input('search')) {
             $query->where(function ($q) use ($search) {
@@ -142,6 +136,8 @@ class PieceController extends Controller
     public function show(Piece $piece): Response
     {
         $access = app(MusicAccessService::class);
+        abort_unless($access->canAccessPiece($piece), 403);
+
         $piece->load(['orchestras', 'speelperiodes.orchestra']);
 
         $downloadableIds = $access->visibleParts($piece)->pluck('id')->toArray();
@@ -245,6 +241,8 @@ class PieceController extends Controller
     public function edit(Piece $piece): Response
     {
         $access = app(MusicAccessService::class);
+        abort_unless($access->canAccessPiece($piece), 403);
+
         $canEditAllFields = $access->isEditor();
 
         $piece->load(['orchestras', 'speelperiodes.orchestra', 'parts.instrumentType.instrumentFamily']);
@@ -292,6 +290,7 @@ class PieceController extends Controller
     public function update(Request $request, Piece $piece): RedirectResponse
     {
         $access = app(MusicAccessService::class);
+        abort_unless($access->canAccessPiece($piece), 403);
 
         if ($access->isEditor()) {
             $validated = $request->validate([
@@ -372,6 +371,8 @@ class PieceController extends Controller
 
     public function storeSpeelperiode(Request $request, Piece $piece): RedirectResponse
     {
+        abort_unless(app(MusicAccessService::class)->canAccessPiece($piece), 403);
+
         $validated = $request->validate([
             'orchestra_id' => ['required', 'integer', 'exists:orchestras,id'],
             'van' => ['nullable', 'date'],
@@ -448,6 +449,7 @@ class PieceController extends Controller
 
     public function streamAudio(Request $request, Piece $piece): StreamedResponse
     {
+        abort_unless(app(MusicAccessService::class)->canAccessPiece($piece), 403);
         abort_unless($piece->audio_file_path && Storage::disk('sheets')->exists($piece->audio_file_path), 404);
 
         $disk = Storage::disk('sheets');
