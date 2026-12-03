@@ -33,6 +33,16 @@
       "matchPackageNames": ["php/php-src"],
       "matchUpdateTypes": ["major", "minor"],
       "enabled": false
+    },
+    {
+      "description": "typescript-eslint 8 supports TypeScript <6.1 only; lift once it accepts TypeScript 7",
+      "matchPackageNames": ["typescript"],
+      "allowedVersions": "<7"
+    },
+    {
+      "description": "eslint-plugin-import 2 supports ESLint <=9 only; lift once it accepts ESLint 10",
+      "matchPackageNames": ["eslint", "@eslint/js"],
+      "allowedVersions": "<10"
     }
   ]
 }
