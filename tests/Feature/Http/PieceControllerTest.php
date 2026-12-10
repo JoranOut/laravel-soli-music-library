@@ -2298,3 +2298,98 @@ it('matrix_parts rejects voice of zero', function () {
         ])
         ->assertSessionHasErrors('matrix_parts.0.voice');
 });
+
+// ---------------------------------------------------------------------------
+// Index sorting
+// ---------------------------------------------------------------------------
+
+function sortedArchiveNumbers(string $query): array
+{
+    $user = User::factory()->create();
+    $numbers = [];
+
+    test()->actingAsRoles($user, ['admin'])
+        ->withSession(['roles' => ['admin']])
+        ->get("/muziekstukken?{$query}")
+        ->assertOk()
+        ->assertInertia(function ($page) use (&$numbers) {
+            $numbers = array_column($page->toArray()['props']['pieces']['data'], 'archive_number');
+        });
+
+    return $numbers;
+}
+
+it('sorts archive numbers numerically in both directions', function () {
+    foreach (['10', '9', '100', 'A1'] as $number) {
+        Piece::factory()->create(['archive_number' => $number]);
+    }
+
+    expect(sortedArchiveNumbers('sort=archive_number'))->toBe(['9', '10', '100', 'A1']);
+    expect(sortedArchiveNumbers('sort=archive_number&direction=desc'))->toBe(['100', '10', '9', 'A1']);
+});
+
+it('puts pieces without a value last in both directions', function () {
+    Piece::factory()->create(['archive_number' => '1', 'composer' => 'Bach']);
+    Piece::factory()->create(['archive_number' => '2', 'composer' => null]);
+    Piece::factory()->create(['archive_number' => '3', 'composer' => 'Mozart']);
+
+    expect(sortedArchiveNumbers('sort=composer'))->toBe(['1', '3', '2']);
+    expect(sortedArchiveNumbers('sort=composer&direction=desc'))->toBe(['3', '1', '2']);
+});
+
+it('falls back to title for an unknown sort column', function () {
+    Piece::factory()->create(['archive_number' => '1', 'title' => 'Bolero']);
+    Piece::factory()->create(['archive_number' => '2', 'title' => 'Arcade']);
+
+    expect(sortedArchiveNumbers('sort=id;drop table pieces&direction=sideways'))->toBe(['2', '1']);
+});
+
+it('sorts across pages and keeps the sort in the pagination links', function () {
+    foreach (range(1, 25) as $number) {
+        Piece::factory()->create(['archive_number' => (string) $number]);
+    }
+
+    expect(sortedArchiveNumbers('sort=archive_number&direction=desc&page=2'))
+        ->toBe(['5', '4', '3', '2', '1']);
+
+    $user = User::factory()->create();
+    $this->actingAsRoles($user, ['admin'])
+        ->withSession(['roles' => ['admin']])
+        ->get('/muziekstukken?sort=archive_number&direction=desc')
+        ->assertInertia(fn ($page) => $page
+            ->where('sort', ['column' => 'archive_number', 'direction' => 'desc'])
+            ->where('pieces.next_page_url', fn ($url) => str_contains($url, 'sort=archive_number') && str_contains($url, 'direction=desc'))
+        );
+});
+
+it('shows the chosen number of results per page', function (string $perPage, int $rows, int $expected) {
+    Piece::factory()->count(55)->create();
+    $user = User::factory()->create();
+
+    $this->actingAsRoles($user, ['admin'])
+        ->withSession(['roles' => ['admin']])
+        ->get("/muziekstukken?per_page={$perPage}")
+        ->assertInertia(fn ($page) => $page
+            ->has('pieces.data', $rows)
+            ->where('perPage', $expected)
+            ->where('perPageOptions', [20, 50, 100])
+        );
+})->with([
+    'fifty' => ['50', 50, 50],
+    'hundred' => ['100', 55, 100],
+    'not offered' => ['1000', 20, 20],
+    'garbage' => ['abc', 20, 20],
+]);
+
+it('keeps per page and sort in the pagination links', function () {
+    Piece::factory()->count(55)->create();
+    $user = User::factory()->create();
+
+    $this->actingAsRoles($user, ['admin'])
+        ->withSession(['roles' => ['admin']])
+        ->get('/muziekstukken?per_page=50&sort=composer&direction=desc')
+        ->assertInertia(fn ($page) => $page
+            ->where('pieces.last_page', 2)
+            ->where('pieces.next_page_url', fn ($url) => str_contains($url, 'per_page=50') && str_contains($url, 'sort=composer'))
+        );
+});

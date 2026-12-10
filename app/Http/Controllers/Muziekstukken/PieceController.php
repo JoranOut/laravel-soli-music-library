@@ -9,6 +9,7 @@ use App\Models\MusicType;
 use App\Models\Orchestra;
 use App\Models\Piece;
 use App\Services\MusicAccessService;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -103,7 +104,11 @@ class PieceController extends Controller
             $query->where('buy_date', '<=', $buyDateTo);
         }
 
-        $pieces = $query->orderBy('title')->paginate(20)->withQueryString()->through(fn ($piece) => array_merge(
+        [$sort, $direction] = $this->applySort($query, $request);
+
+        $perPage = in_array((int) $request->input('per_page'), self::PER_PAGE_OPTIONS, true) ? (int) $request->input('per_page') : self::PER_PAGE_OPTIONS[0];
+
+        $pieces = $query->paginate($perPage)->withQueryString()->through(fn ($piece) => array_merge(
             $piece->toArray(),
             [
                 'audio_url' => $piece->audio_file_path
@@ -127,10 +132,37 @@ class PieceController extends Controller
                 'boughtForOccasions' => Piece::whereNotNull('bought_for_occasion')->where('bought_for_occasion', '!=', '')->distinct()->pluck('bought_for_occasion')->sort()->values(),
                 'statuses' => Piece::whereNotNull('status')->where('status', '!=', '')->distinct()->pluck('status')->sort()->values(),
             ],
+            'sort' => ['column' => $sort, 'direction' => $direction],
+            'perPage' => $perPage,
+            'perPageOptions' => self::PER_PAGE_OPTIONS,
             'filters' => $request->only(['search', 'orchestra', 'include_past_speelperiodes', 'instruments', 'composer', 'arranger', 'publisher', 'music_type', 'genre', 'difficulty', 'bought_for', 'bought_for_occasion', 'status', 'buy_date_from', 'buy_date_to']),
             'canEdit' => $canEdit,
             'canEditSpeelperiodes' => auth()->user()?->can('edit speelperiode') ?? false,
         ]);
+    }
+
+    private const PER_PAGE_OPTIONS = [20, 50, 100];
+
+    private const SORTABLE = ['archive_number', 'title', 'composer', 'arranger', 'publisher', 'music_type', 'difficulty', 'buy_date'];
+
+    /**
+     * Empty values sort last in both directions, and id breaks ties so paging stays stable.
+     *
+     * @return array{0: string, 1: string}
+     */
+    private function applySort(Builder $query, Request $request): array
+    {
+        $sort = in_array($request->input('sort'), self::SORTABLE, true) ? $request->input('sort') : 'title';
+        $direction = $request->input('direction') === 'desc' ? 'desc' : 'asc';
+
+        $query->orderByRaw($sort === 'buy_date' ? 'buy_date IS NULL' : "{$sort} IS NULL OR {$sort} = ''");
+        if ($sort === 'archive_number') {
+            $query->orderByRaw("archive_number NOT REGEXP '^[0-9]+$'")
+                ->orderByRaw("CAST(archive_number AS UNSIGNED) {$direction}");
+        }
+        $query->orderBy($sort, $direction)->orderBy('id', $direction);
+
+        return [$sort, $direction];
     }
 
     public function show(Piece $piece): Response

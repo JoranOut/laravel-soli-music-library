@@ -1,5 +1,8 @@
 import { Head, Link, router } from '@inertiajs/react';
 import {
+    ArrowDown,
+    ArrowUp,
+    ArrowUpDown,
     ChevronDown,
     ChevronUp,
     Filter,
@@ -93,8 +96,65 @@ type Props = {
         buy_date_from?: string;
         buy_date_to?: string;
     };
+    sort: Sort;
+    perPage: number;
+    perPageOptions: number[];
     canEdit: boolean;
 };
+
+type SortColumn =
+    | 'archive_number'
+    | 'title'
+    | 'composer'
+    | 'arranger'
+    | 'publisher'
+    | 'music_type'
+    | 'difficulty'
+    | 'buy_date';
+
+type Sort = { column: SortColumn; direction: 'asc' | 'desc' };
+
+function SortableHead({
+    column,
+    label,
+    sort,
+    onSort,
+}: {
+    column: SortColumn;
+    label: string;
+    sort: Sort;
+    onSort: (column: SortColumn) => void;
+}) {
+    const active = sort.column === column;
+    const Icon = !active
+        ? ArrowUpDown
+        : sort.direction === 'asc'
+          ? ArrowUp
+          : ArrowDown;
+
+    return (
+        <TableHead
+            aria-sort={
+                active
+                    ? sort.direction === 'asc'
+                        ? 'ascending'
+                        : 'descending'
+                    : undefined
+            }
+        >
+            <button
+                type="button"
+                onClick={() => onSort(column)}
+                className="-mx-1 inline-flex items-center gap-1 rounded px-1 hover:text-foreground"
+            >
+                {label}
+                <Icon
+                    className={`size-3.5 ${active ? '' : 'text-muted-foreground/50'}`}
+                />
+            </button>
+        </TableHead>
+    );
+}
 
 export default function Index({
     pieces,
@@ -102,6 +162,9 @@ export default function Index({
     instrumentTypes,
     filterOptions,
     filters,
+    sort,
+    perPage,
+    perPageOptions,
     canEdit,
 }: Props) {
     const { t } = useTranslation();
@@ -153,6 +216,8 @@ export default function Index({
         const params: Record<string, string | undefined> = {};
         for (const [key, value] of Object.entries({
             ...filters,
+            ...sortParams(sort),
+            ...perPageParams(perPage),
             ...overrides,
         })) {
             params[key] = value || undefined;
@@ -161,6 +226,29 @@ export default function Index({
             preserveState: true,
             replace: true,
         });
+    }
+
+    // Title ascending is the server default, so it stays out of the URL
+    function sortParams(next: Sort): Record<string, string | undefined> {
+        const isDefault = next.column === 'title' && next.direction === 'asc';
+        return {
+            sort: isDefault ? undefined : next.column,
+            direction: isDefault ? undefined : next.direction,
+        };
+    }
+
+    function perPageParams(value: number): Record<string, string | undefined> {
+        return {
+            per_page:
+                value === perPageOptions[0] ? undefined : value.toString(),
+        };
+    }
+
+    // Changing the sort leaves out the page, so it starts again at page 1
+    function handleSort(column: SortColumn) {
+        const direction =
+            sort.column === column && sort.direction === 'asc' ? 'desc' : 'asc';
+        navigate(sortParams({ column, direction }));
     }
 
     function serializeVoices(
@@ -205,8 +293,11 @@ export default function Index({
         setShowMoreFilters(false);
         router.get(
             '/muziekstukken',
-            {},
-            { preserveState: true, replace: true },
+            { ...sortParams(sort), ...perPageParams(perPage) },
+            {
+                preserveState: true,
+                replace: true,
+            },
         );
     }
 
@@ -537,15 +628,55 @@ export default function Index({
                     <Table>
                         <TableHeader>
                             <TableRow>
-                                <TableHead>{t('Archive number')}</TableHead>
-                                <TableHead>{t('Title')}</TableHead>
-                                <TableHead>{t('Composer')}</TableHead>
-                                <TableHead>{t('Arranger')}</TableHead>
-                                <TableHead>{t('Publisher')}</TableHead>
-                                <TableHead>{t('Music type')}</TableHead>
+                                <SortableHead
+                                    column="archive_number"
+                                    label={t('Archive number')}
+                                    sort={sort}
+                                    onSort={handleSort}
+                                />
+                                <SortableHead
+                                    column="title"
+                                    label={t('Title')}
+                                    sort={sort}
+                                    onSort={handleSort}
+                                />
+                                <SortableHead
+                                    column="composer"
+                                    label={t('Composer')}
+                                    sort={sort}
+                                    onSort={handleSort}
+                                />
+                                <SortableHead
+                                    column="arranger"
+                                    label={t('Arranger')}
+                                    sort={sort}
+                                    onSort={handleSort}
+                                />
+                                <SortableHead
+                                    column="publisher"
+                                    label={t('Publisher')}
+                                    sort={sort}
+                                    onSort={handleSort}
+                                />
+                                <SortableHead
+                                    column="music_type"
+                                    label={t('Music type')}
+                                    sort={sort}
+                                    onSort={handleSort}
+                                />
                                 <TableHead>{t('Genre')}</TableHead>
-                                <TableHead>{t('Difficulty')}</TableHead>
-                                <TableHead>{t('Buy date')}</TableHead>
+                                <SortableHead
+                                    column="difficulty"
+                                    label={t('Difficulty')}
+                                    sort={sort}
+                                    onSort={handleSort}
+                                />
+                                <SortableHead
+                                    column="buy_date"
+                                    label={t('Buy date')}
+                                    sort={sort}
+                                    onSort={handleSort}
+                                />
                                 <TableHead>{t('In use by')}</TableHead>
                                 <TableHead>{t('Audio')}</TableHead>
                             </TableRow>
@@ -677,34 +808,56 @@ export default function Index({
                     </Table>
                 </div>
 
-                {pieces.last_page > 1 && (
-                    <div className="flex items-center justify-center gap-2">
-                        {pieces.links.map((link, i) => (
-                            <Button
-                                key={i}
-                                variant={link.active ? 'default' : 'outline'}
-                                size="sm"
-                                disabled={!link.url}
-                                asChild={!!link.url}
-                            >
-                                {link.url ? (
-                                    <Link
-                                        href={link.url}
-                                        dangerouslySetInnerHTML={{
-                                            __html: link.label,
-                                        }}
-                                    />
-                                ) : (
-                                    <span
-                                        dangerouslySetInnerHTML={{
-                                            __html: link.label,
-                                        }}
-                                    />
-                                )}
-                            </Button>
-                        ))}
-                    </div>
-                )}
+                <div className="flex flex-wrap items-center justify-between gap-4">
+                    <label className="flex items-center gap-2 text-sm text-muted-foreground">
+                        {t('Results per page')}
+                        <Select
+                            value={perPage.toString()}
+                            onChange={(e) =>
+                                navigate(
+                                    perPageParams(parseInt(e.target.value)),
+                                )
+                            }
+                            className="w-[80px]"
+                        >
+                            {perPageOptions.map((option) => (
+                                <option key={option} value={option}>
+                                    {option}
+                                </option>
+                            ))}
+                        </Select>
+                    </label>
+                    {pieces.last_page > 1 && (
+                        <div className="flex flex-wrap items-center gap-2">
+                            {pieces.links.map((link, i) => (
+                                <Button
+                                    key={i}
+                                    variant={
+                                        link.active ? 'default' : 'outline'
+                                    }
+                                    size="sm"
+                                    disabled={!link.url}
+                                    asChild={!!link.url}
+                                >
+                                    {link.url ? (
+                                        <Link
+                                            href={link.url}
+                                            dangerouslySetInnerHTML={{
+                                                __html: link.label,
+                                            }}
+                                        />
+                                    ) : (
+                                        <span
+                                            dangerouslySetInnerHTML={{
+                                                __html: link.label,
+                                            }}
+                                        />
+                                    )}
+                                </Button>
+                            ))}
+                        </div>
+                    )}
+                </div>
             </div>
 
             <Dialog
