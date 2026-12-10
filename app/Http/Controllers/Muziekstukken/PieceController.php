@@ -174,9 +174,12 @@ class PieceController extends Controller
 
         $downloadableIds = $access->visibleParts($piece)->pluck('id')->toArray();
         $allParts = $piece->parts()->with('instrumentType.instrumentFamily')->get();
-        $displayParts = $allParts->where('is_conductor', true)
-            ->merge($allParts->whereIn('id', $downloadableIds))
-            ->unique('id');
+        // Conductors see every part so they know what is available, but only download what visibleParts allows.
+        $displayParts = $access->isDirigent()
+            ? $allParts
+            : $allParts->where('is_conductor', true)
+                ->merge($allParts->whereIn('id', $downloadableIds))
+                ->unique('id');
 
         $parts = $displayParts->values()->map(fn ($part) => [
             ...$part->toArray(),

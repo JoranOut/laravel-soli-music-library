@@ -5,6 +5,7 @@ use App\Models\Orchestra;
 use App\Models\Part;
 use App\Models\Piece;
 use App\Models\User;
+use Illuminate\Support\Facades\URL;
 use Spatie\Permission\Models\Permission;
 
 // ---------------------------------------------------------------------------
@@ -415,23 +416,32 @@ it('dirigent sees the pieces of every orchestra on index', function () {
         );
 });
 
-it('show returns only conductor parts for dirigent with download-score permission', function () {
+it('show lists every part for dirigent but only the conductor part is downloadable', function () {
     $user = User::factory()->create();
     Permission::findOrCreate('download-score partijen');
     $user->givePermissionTo('download-score partijen');
 
-    $piece = Piece::factory()->create();
-    Part::factory()->create(['piece_id' => $piece->id, 'is_conductor' => true]);
-    Part::factory()->create(['piece_id' => $piece->id, 'is_conductor' => false]);
+    $piece = Piece::factory()->create(['status' => 'digitaal']);
+    $score = Part::factory()->create(['piece_id' => $piece->id, 'is_conductor' => true]);
+    $instrumentPart = Part::factory()->create(['piece_id' => $piece->id, 'is_conductor' => false, 'amount_bought' => 3]);
 
     $this->actingAsRoles($user, ['dirigent'])
         ->withSession(dirigentSession($piece))
         ->get("/muziekstukken/{$piece->id}")
         ->assertOk()
-        ->assertInertia(fn ($page) => $page
-            ->has('parts', 1)
-            ->where('parts.0.is_conductor', true)
-        );
+        ->assertInertia(function ($page) use ($score, $instrumentPart) {
+            $page->has('parts', 2);
+            $parts = collect($page->toArray()['props']['parts'])->keyBy('id');
+            expect($parts[$score->id]['download_url'])->not->toBeNull()
+                ->and($parts[$instrumentPart->id]['download_url'])->toBeNull()
+                ->and($parts[$instrumentPart->id]['view_url'])->toBeNull()
+                ->and($parts[$instrumentPart->id]['amount_bought'])->toBe(3);
+        });
+
+    $this->actingAsRoles($user, ['dirigent'])
+        ->withSession(dirigentSession($piece))
+        ->get(URL::temporarySignedRoute('parts.download', now()->addHour(), ['part' => $instrumentPart->id]))
+        ->assertForbidden();
 });
 
 // ---------------------------------------------------------------------------
@@ -691,7 +701,7 @@ it('member sees no pieces when they have no matching orchestras', function () {
         );
 });
 
-it('show returns empty parts for dirigent when piece has no conductor parts', function () {
+it('show lists non-conductor parts without links for dirigent when piece has no conductor parts', function () {
     $user = User::factory()->create();
     Permission::findOrCreate('download-score partijen');
     $user->givePermissionTo('download-score partijen');
@@ -704,7 +714,9 @@ it('show returns empty parts for dirigent when piece has no conductor parts', fu
         ->get("/muziekstukken/{$piece->id}")
         ->assertOk()
         ->assertInertia(fn ($page) => $page
-            ->has('parts', 0)
+            ->has('parts', 2)
+            ->where('parts.0.download_url', null)
+            ->where('parts.1.download_url', null)
         );
 });
 
