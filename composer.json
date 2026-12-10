@@ -99,6 +99,16 @@
             "pestphp/pest-plugin": true,
             "php-http/discovery": true
         },
+        "audit": {
+            "ignore": {
+                "GHSA-4829-mfp9-g3rr": "Fixed in laravel/framework 13.46.0, not yet on Packagist; remove once it is installable",
+                "GHSA-mgcq-m6gm-6rf9": "Fixed in laravel/framework 13.46.0, not yet on Packagist; remove once it is installable",
+                "GHSA-95r9-r7qm-3h5q": "Fixed in laravel/framework 13.46.0, not yet on Packagist; remove once it is installable",
+                "GHSA-584h-q53v-xhgf": "Fixed in laravel/framework 13.46.0, not yet on Packagist; remove once it is installable",
+                "GHSA-ghf7-h74p-xxrm": "Fixed in laravel/framework 13.46.0, not yet on Packagist; remove once it is installable",
+                "GHSA-fm9p-5jp3-v552": "Fixed in laravel/framework 13.46.0, not yet on Packagist; remove once it is installable"
+            }
+        },
         "platform": {
             "php": "8.4.26"
         }
