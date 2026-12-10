@@ -2299,6 +2299,64 @@ it('matrix_parts rejects voice of zero', function () {
         ->assertSessionHasErrors('matrix_parts.0.voice');
 });
 
+it('keeps the key of fileless parts that share a voice', function () {
+    $user = User::factory()->create();
+    $hoorn = InstrumentType::factory()->create(['name' => 'Hoorn']);
+    $piece = Piece::factory()->create(['title' => 'Test', 'status' => 'analoog']);
+    foreach (['Es' => 2, 'F' => 1] as $note => $amount) {
+        Part::factory()->fileless()->create([
+            'piece_id' => $piece->id,
+            'instrument_type_id' => $hoorn->id,
+            'voice' => 1,
+            'note' => $note,
+            'amount_bought' => $amount,
+        ]);
+    }
+
+    $this->actingAsRoles($user, ['admin'])
+        ->withSession(['roles' => ['admin']])
+        ->put("/muziekstukken/{$piece->id}", [
+            'title' => 'Test',
+            'status' => 'analoog',
+            'matrix_parts' => [
+                ['instrument_type_id' => $hoorn->id, 'is_conductor' => false, 'voice' => 1, 'note' => 'Es', 'amount_bought' => 3],
+                ['instrument_type_id' => $hoorn->id, 'is_conductor' => false, 'voice' => 1, 'note' => 'F', 'amount_bought' => 1],
+            ],
+        ])
+        ->assertRedirect();
+
+    expect($piece->parts()->whereNull('file_path')->orderBy('note')->get(['note', 'amount_bought'])->toArray())
+        ->toBe([['note' => 'Es', 'amount_bought' => 3], ['note' => 'F', 'amount_bought' => 1]]);
+});
+
+it('replaces a conductor part stored under another instrument type', function () {
+    $user = User::factory()->create();
+    $partituur = InstrumentType::factory()->create(['name' => 'Partituur']);
+    $placeholder = InstrumentType::factory()->create();
+    $piece = Piece::factory()->create(['title' => 'Test', 'status' => 'analoog']);
+    Part::factory()->fileless()->create([
+        'piece_id' => $piece->id,
+        'instrument_type_id' => $partituur->id,
+        'is_conductor' => true,
+        'amount_bought' => 1,
+    ]);
+
+    $this->actingAsRoles($user, ['admin'])
+        ->withSession(['roles' => ['admin']])
+        ->put("/muziekstukken/{$piece->id}", [
+            'title' => 'Test',
+            'status' => 'analoog',
+            'matrix_parts' => [
+                ['instrument_type_id' => $placeholder->id, 'is_conductor' => true, 'amount_bought' => 2],
+            ],
+        ])
+        ->assertRedirect();
+
+    $conductorParts = $piece->parts()->where('is_conductor', true)->get();
+    expect($conductorParts)->toHaveCount(1);
+    expect($conductorParts->first()->amount_bought)->toBe(2);
+});
+
 // ---------------------------------------------------------------------------
 // Index sorting
 // ---------------------------------------------------------------------------

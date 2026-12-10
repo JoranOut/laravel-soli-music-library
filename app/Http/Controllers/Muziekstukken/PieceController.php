@@ -359,6 +359,7 @@ class PieceController extends Controller
                 'matrix_parts.*.instrument_type_id' => ['required', 'integer', 'exists:instrument_types,id'],
                 'matrix_parts.*.is_conductor' => ['required', 'boolean'],
                 'matrix_parts.*.voice' => ['nullable', 'integer', 'min:1'],
+                'matrix_parts.*.note' => ['nullable', 'string', 'max:20'],
                 'matrix_parts.*.amount_bought' => ['required', 'integer', 'min:0'],
             ], [
                 'archive_number.unique' => __('This archive number is already in use.'),
@@ -554,21 +555,22 @@ class PieceController extends Controller
         }
     }
 
-    /** @param array<int, array{instrument_type_id: int, is_conductor: bool, voice: int|null, amount_bought: int}> $matrixParts */
+    /**
+     * The editor sends a placeholder instrument type for the conductor part, so conductor
+     * parts are resynced as one group whatever type they were stored under.
+     *
+     * @param  array<int, array{instrument_type_id: int, is_conductor: bool, voice: int|null, note?: string|null, amount_bought: int}>  $matrixParts
+     */
     private function syncMatrixParts(Piece $piece, array $matrixParts): void
     {
-        // Group payload by (instrument_type_id, is_conductor) to do a full sync per combo
-        $grouped = collect($matrixParts)->groupBy(fn ($entry) => $entry['instrument_type_id'].'_'.($entry['is_conductor'] ? '1' : '0'));
+        $grouped = collect($matrixParts)->groupBy(fn ($entry) => $entry['is_conductor'] ? 'conductor' : 'type_'.$entry['instrument_type_id']);
 
         foreach ($grouped as $key => $entries) {
-            [$typeId, $isConductor] = explode('_', $key);
-
-            // Delete all existing fileless parts for this combo
-            $piece->parts()
-                ->whereNull('file_path')
-                ->where('instrument_type_id', $typeId)
-                ->where('is_conductor', $isConductor === '1')
-                ->delete();
+            $query = $piece->parts()->whereNull('file_path');
+            $key === 'conductor'
+                ? $query->where('is_conductor', true)
+                : $query->where('is_conductor', false)->where('instrument_type_id', $entries->first()['instrument_type_id']);
+            $query->delete();
 
             // Recreate parts with amount > 0
             foreach ($entries as $entry) {
@@ -577,6 +579,7 @@ class PieceController extends Controller
                         'instrument_type_id' => $entry['instrument_type_id'],
                         'is_conductor' => $entry['is_conductor'],
                         'voice' => $entry['voice'] ?? null,
+                        'note' => $entry['note'] ?? null,
                         'amount_bought' => $entry['amount_bought'],
                         'file_path' => null,
                         'original_filename' => null,
