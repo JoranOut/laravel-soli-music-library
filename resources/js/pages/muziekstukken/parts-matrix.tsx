@@ -3,6 +3,26 @@ import { useGroupedTypes } from '@/hooks/use-grouped-types';
 import { useTranslation } from '@/hooks/use-translation';
 import type { InstrumentType, Part } from '@/types/muziekstukken';
 
+export function matrixKey(
+    typeId: number,
+    note: string | null,
+    voice: number,
+): string {
+    return `type_${typeId}_n${note ?? ''}_v${voice}`;
+}
+
+export function parseMatrixKey(
+    key: string,
+): { typeId: number; note: string | null; voice: number } | null {
+    const match = key.match(/^type_(\d+)_n(.*)_v(\d+)$/);
+    if (!match) return null;
+    return {
+        typeId: parseInt(match[1]),
+        note: match[2] === '' ? null : match[2],
+        voice: parseInt(match[3]),
+    };
+}
+
 type Props = {
     instrumentTypes: InstrumentType[];
     parts: Part[];
@@ -50,49 +70,72 @@ export default function PartsMatrix({
                         <h3 className="text-sm font-semibold">{familyName}</h3>
                         <ul className="space-y-1">
                             {types.flatMap(({ type }) => {
-                                // Calculate visible voices: always show voice 1,
-                                // show voice N+1 when voice N has amount > 0
-                                const voices: number[] = [1];
-                                let v = 1;
-                                while (
-                                    (matrixEdits[`type_${type.id}_v${v}`] ??
-                                        0) > 0
-                                ) {
-                                    v++;
-                                    voices.push(v);
+                                // One row group per key (note); the unnoted group is always shown
+                                const notes = new Set<string>(['']);
+                                for (const key of Object.keys(matrixEdits)) {
+                                    const parsed = parseMatrixKey(key);
+                                    if (parsed?.typeId === type.id) {
+                                        notes.add(parsed.note ?? '');
+                                    }
                                 }
 
-                                return voices.map((voice) => {
-                                    const key = `type_${type.id}_v${voice}`;
-                                    return (
-                                        <li
-                                            key={key}
-                                            className="flex items-center justify-between text-sm"
-                                        >
-                                            <span>
-                                                {voices.length > 1
-                                                    ? `${type.name} ${voice}`
-                                                    : type.name}
-                                            </span>
-                                            <Input
-                                                type="number"
-                                                min="0"
-                                                className="w-[70px]"
-                                                value={matrixEdits[key] ?? 0}
-                                                onChange={(e) =>
-                                                    onMatrixChange(
-                                                        key,
-                                                        Math.max(
-                                                            0,
-                                                            parseInt(
-                                                                e.target.value,
-                                                            ) || 0,
-                                                        ),
-                                                    )
-                                                }
-                                            />
-                                        </li>
-                                    );
+                                return [...notes].sort().flatMap((note) => {
+                                    // Show voice N+1 once voice N has an amount
+                                    const voices: number[] = [1];
+                                    let v = 1;
+                                    while (
+                                        (matrixEdits[
+                                            matrixKey(type.id, note || null, v)
+                                        ] ?? 0) > 0
+                                    ) {
+                                        v++;
+                                        voices.push(v);
+                                    }
+
+                                    return voices.map((voice) => {
+                                        const key = matrixKey(
+                                            type.id,
+                                            note || null,
+                                            voice,
+                                        );
+                                        return (
+                                            <li
+                                                key={key}
+                                                className="flex items-center justify-between text-sm"
+                                            >
+                                                <span>
+                                                    {type.name}
+                                                    {voices.length > 1 &&
+                                                        ` ${voice}`}
+                                                    {note && (
+                                                        <span className="ml-1 text-muted-foreground">
+                                                            ({note})
+                                                        </span>
+                                                    )}
+                                                </span>
+                                                <Input
+                                                    type="number"
+                                                    min="0"
+                                                    className="w-[70px]"
+                                                    value={
+                                                        matrixEdits[key] ?? 0
+                                                    }
+                                                    onChange={(e) =>
+                                                        onMatrixChange(
+                                                            key,
+                                                            Math.max(
+                                                                0,
+                                                                parseInt(
+                                                                    e.target
+                                                                        .value,
+                                                                ) || 0,
+                                                            ),
+                                                        )
+                                                    }
+                                                />
+                                            </li>
+                                        );
+                                    });
                                 });
                             })}
                         </ul>

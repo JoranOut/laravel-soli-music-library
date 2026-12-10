@@ -46,7 +46,7 @@ import type {
     Part,
     Piece,
 } from '@/types/muziekstukken';
-import PartsMatrix from './parts-matrix';
+import PartsMatrix, { matrixKey, parseMatrixKey } from './parts-matrix';
 import type { PieceFormHandle } from './piece-form';
 import PieceForm from './piece-form';
 
@@ -148,8 +148,11 @@ export default function Edit({
                     edits['conductor'] =
                         (edits['conductor'] ?? 0) + (part.amount_bought ?? 1);
                 } else {
-                    const voice = part.voice ?? 1;
-                    const key = `type_${part.instrument_type_id}_v${voice}`;
+                    const key = matrixKey(
+                        part.instrument_type_id,
+                        part.note,
+                        part.voice ?? 1,
+                    );
                     edits[key] = (edits[key] ?? 0) + (part.amount_bought ?? 1);
                 }
             }
@@ -380,12 +383,11 @@ export default function Edit({
             const next = { ...prev, [key]: value };
 
             // When setting a voice to 0, remove higher voices
-            const match = key.match(/^type_(\d+)_v(\d+)$/);
-            if (match && value === 0) {
-                const typeId = match[1];
-                let v = parseInt(match[2]) + 1;
-                while (`type_${typeId}_v${v}` in next) {
-                    delete next[`type_${typeId}_v${v}`];
+            const parsed = parseMatrixKey(key);
+            if (parsed && value === 0) {
+                let v = parsed.voice + 1;
+                while (matrixKey(parsed.typeId, parsed.note, v) in next) {
+                    delete next[matrixKey(parsed.typeId, parsed.note, v)];
                     v++;
                 }
             }
@@ -399,6 +401,7 @@ export default function Edit({
             instrument_type_id: number;
             is_conductor: boolean;
             voice: number | null;
+            note: string | null;
             amount_bought: number;
         }[] = [];
 
@@ -411,23 +414,23 @@ export default function Edit({
                     instrument_type_id: conductorTypeId,
                     is_conductor: true,
                     voice: null,
+                    note: null,
                     amount_bought: matrixEdits['conductor'],
                 });
             }
         }
 
-        // Regular instrument types — include all voices present in matrixEdits
-        for (const type of instrumentTypes) {
-            let v = 1;
-            while (`type_${type.id}_v${v}` in matrixEdits) {
-                payload.push({
-                    instrument_type_id: type.id,
-                    is_conductor: false,
-                    voice: v,
-                    amount_bought: matrixEdits[`type_${type.id}_v${v}`],
-                });
-                v++;
-            }
+        // Every keyed voice, so the server can fully resync each instrument type
+        for (const [key, amount] of Object.entries(matrixEdits)) {
+            const parsed = parseMatrixKey(key);
+            if (!parsed) continue;
+            payload.push({
+                instrument_type_id: parsed.typeId,
+                is_conductor: false,
+                voice: parsed.voice,
+                note: parsed.note,
+                amount_bought: amount,
+            });
         }
 
         return payload;
