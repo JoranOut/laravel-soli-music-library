@@ -96,6 +96,8 @@
     "Longer aliases take priority over shorter ones, so \"bass trombone\" matches before \"trombone\".": "Langere aliassen hebben voorrang op kortere, dus \"bass trombone\" matcht vóór \"trombone\".",
     "Matching is case-insensitive and ignores underscores, dashes and other separators.": "Matching is hoofdletterongevoelig en negeert underscores, streepjes en andere scheidingstekens.",
     "Audio": "Audio",
+    "With audio": "Met audio",
+    "Without audio": "Zonder audio",
     "Open on YouTube": "Openen op YouTube",
     "Play": "Afspelen",
     "Pause": "Pauzeren",

@@ -96,6 +96,14 @@ class PieceController extends Controller
             $query->where('status', $status);
         }
 
+        // A piece has audio when it has an uploaded mp3 or a YouTube link.
+        $audio = $request->input('audio');
+        if ($audio === 'with') {
+            $query->where(fn ($q) => $q->whereNotNull('audio_file_path')->orWhere(fn ($q) => $q->whereNotNull('audio_youtube_url')->where('audio_youtube_url', '!=', '')));
+        } elseif ($audio === 'without') {
+            $query->whereNull('audio_file_path')->where(fn ($q) => $q->whereNull('audio_youtube_url')->orWhere('audio_youtube_url', ''));
+        }
+
         if ($buyDateFrom = $request->input('buy_date_from')) {
             $query->where('buy_date', '>=', $buyDateFrom);
         }
@@ -135,7 +143,7 @@ class PieceController extends Controller
             'sort' => ['column' => $sort, 'direction' => $direction],
             'perPage' => $perPage,
             'perPageOptions' => self::PER_PAGE_OPTIONS,
-            'filters' => $request->only(['search', 'orchestra', 'include_past_speelperiodes', 'instruments', 'composer', 'arranger', 'publisher', 'music_type', 'genre', 'difficulty', 'bought_for', 'bought_for_occasion', 'status', 'buy_date_from', 'buy_date_to']),
+            'filters' => $request->only(['search', 'orchestra', 'include_past_speelperiodes', 'instruments', 'composer', 'arranger', 'publisher', 'music_type', 'genre', 'difficulty', 'bought_for', 'bought_for_occasion', 'status', 'audio', 'buy_date_from', 'buy_date_to']),
             'canEdit' => $canEdit,
             'canEditSpeelperiodes' => auth()->user()?->can('edit speelperiode') ?? false,
         ]);
@@ -143,7 +151,7 @@ class PieceController extends Controller
 
     private const PER_PAGE_OPTIONS = [20, 50, 100];
 
-    private const SORTABLE = ['archive_number', 'title', 'composer', 'arranger', 'publisher', 'music_type', 'difficulty', 'buy_date'];
+    private const SORTABLE = ['archive_number', 'title', 'composer', 'arranger', 'publisher', 'music_type', 'difficulty', 'buy_date', 'audio'];
 
     /**
      * Empty values sort last in both directions, and id breaks ties so paging stays stable.
@@ -154,6 +162,15 @@ class PieceController extends Controller
     {
         $sort = in_array($request->input('sort'), self::SORTABLE, true) ? $request->input('sort') : 'title';
         $direction = $request->input('direction') === 'desc' ? 'desc' : 'asc';
+
+        // Ascending puts pieces with audio first; title orders each group.
+        if ($sort === 'audio') {
+            $query->orderByRaw("(audio_file_path IS NOT NULL OR COALESCE(audio_youtube_url, '') != '') ".($direction === 'asc' ? 'desc' : 'asc'))
+                ->orderBy('title')
+                ->orderBy('id');
+
+            return [$sort, $direction];
+        }
 
         $query->orderByRaw($sort === 'buy_date' ? 'buy_date IS NULL' : "{$sort} IS NULL OR {$sort} = ''");
         if ($sort === 'archive_number') {
