@@ -2407,6 +2407,16 @@ it('puts pieces without a value last in both directions', function () {
     expect(sortedArchiveNumbers('sort=composer&direction=desc'))->toBe(['3', '1', '2']);
 });
 
+it('sorts pieces with audio first, then by title', function () {
+    Piece::factory()->create(['archive_number' => '1', 'title' => 'Delta', 'audio_file_path' => null, 'audio_youtube_url' => null]);
+    Piece::factory()->create(['archive_number' => '2', 'title' => 'Charlie', 'audio_file_path' => null, 'audio_youtube_url' => 'https://youtu.be/abc']);
+    Piece::factory()->create(['archive_number' => '3', 'title' => 'Bravo', 'audio_file_path' => null, 'audio_youtube_url' => '']);
+    Piece::factory()->create(['archive_number' => '4', 'title' => 'Alpha', 'audio_file_path' => 'pieces/4/audio.mp3', 'audio_youtube_url' => null]);
+
+    expect(sortedArchiveNumbers('sort=audio'))->toBe(['4', '2', '3', '1']);
+    expect(sortedArchiveNumbers('sort=audio&direction=desc'))->toBe(['3', '1', '4', '2']);
+});
+
 it('falls back to title for an unknown sort column', function () {
     Piece::factory()->create(['archive_number' => '1', 'title' => 'Bolero']);
     Piece::factory()->create(['archive_number' => '2', 'title' => 'Arcade']);
@@ -2463,3 +2473,23 @@ it('keeps per page and sort in the pagination links', function () {
             ->where('pieces.next_page_url', fn ($url) => str_contains($url, 'per_page=50') && str_contains($url, 'sort=composer'))
         );
 });
+
+it('filters pieces by whether they have audio', function (string $audio, array $expected) {
+    $user = User::factory()->create();
+    Piece::factory()->create(['title' => 'Mp3', 'audio_file_path' => 'pieces/1/audio.mp3', 'audio_youtube_url' => null]);
+    Piece::factory()->create(['title' => 'YouTube', 'audio_file_path' => null, 'audio_youtube_url' => 'https://youtu.be/abc']);
+    Piece::factory()->create(['title' => 'Empty link', 'audio_file_path' => null, 'audio_youtube_url' => '']);
+    Piece::factory()->create(['title' => 'Nothing', 'audio_file_path' => null, 'audio_youtube_url' => null]);
+
+    $this->actingAsRoles($user, ['admin'])
+        ->withSession(['roles' => ['admin']])
+        ->get("/muziekstukken?audio={$audio}")
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->where('pieces.data', fn ($pieces) => collect($pieces)->pluck('title')->sort()->values()->all() === $expected)
+            ->where('filters.audio', $audio)
+        );
+})->with([
+    'with audio' => ['with', ['Mp3', 'YouTube']],
+    'without audio' => ['without', ['Empty link', 'Nothing']],
+]);

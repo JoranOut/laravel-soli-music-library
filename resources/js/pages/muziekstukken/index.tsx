@@ -93,6 +93,7 @@ type Props = {
         bought_for?: string;
         bought_for_occasion?: string;
         status?: string;
+        audio?: 'with' | 'without';
         buy_date_from?: string;
         buy_date_to?: string;
     };
@@ -110,7 +111,8 @@ type SortColumn =
     | 'publisher'
     | 'music_type'
     | 'difficulty'
-    | 'buy_date';
+    | 'buy_date'
+    | 'audio';
 
 type Sort = { column: SortColumn; direction: 'asc' | 'desc' };
 
@@ -206,6 +208,7 @@ export default function Index({
                 filters.bought_for ||
                 filters.bought_for_occasion ||
                 filters.status ||
+                filters.audio ||
                 filters.buy_date_from ||
                 filters.buy_date_to
             ),
@@ -282,6 +285,7 @@ export default function Index({
         filters.bought_for,
         filters.bought_for_occasion,
         filters.status,
+        filters.audio,
         filters.buy_date_from || filters.buy_date_to,
     ].filter(Boolean).length;
 
@@ -595,6 +599,25 @@ export default function Index({
                                 </Select>
                             </div>
                             <div className="space-y-1">
+                                <Label>{t('Audio')}</Label>
+                                <Select
+                                    value={filters.audio ?? ''}
+                                    onChange={(e) =>
+                                        navigate({
+                                            audio: e.target.value || undefined,
+                                        })
+                                    }
+                                >
+                                    <option value="">{t('All')}</option>
+                                    <option value="with">
+                                        {t('With audio')}
+                                    </option>
+                                    <option value="without">
+                                        {t('Without audio')}
+                                    </option>
+                                </Select>
+                            </div>
+                            <div className="space-y-1">
                                 <Label>{t('Buy date from')}</Label>
                                 <Input
                                     type="date"
@@ -678,7 +701,12 @@ export default function Index({
                                     onSort={handleSort}
                                 />
                                 <TableHead>{t('In use by')}</TableHead>
-                                <TableHead>{t('Audio')}</TableHead>
+                                <SortableHead
+                                    column="audio"
+                                    label={t('Audio')}
+                                    sort={sort}
+                                    onSort={handleSort}
+                                />
                             </TableRow>
                         </TableHeader>
                         <TableBody>
