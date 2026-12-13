@@ -191,5 +191,9 @@
     "Deleted part": "Deleted part",
     "No download logs found.": "No download logs found.",
     "You must accept the terms of use first.": "You must accept the terms of use first.",
-    "Results per page": "Results per page"
+    "Results per page": "Results per page",
+    "Sort by": "Sort by",
+    "Ascending": "Ascending",
+    "Descending": "Descending",
+    "arr.": "arr."
 }

@@ -40,7 +40,7 @@ export function AudioPlayerBar() {
         <div className="sticky bottom-0 z-50 border-t bg-background">
             <div className="flex items-center gap-3 px-4 py-2">
                 {/* Track info */}
-                <div className="max-w-[150px] min-w-0 shrink-0 sm:max-w-[200px]">
+                <div className="max-w-[110px] min-w-0 shrink-0 sm:max-w-[200px]">
                     <p className="truncate text-sm font-medium">
                         {currentTrack?.title}
                     </p>
@@ -72,7 +72,7 @@ export function AudioPlayerBar() {
                 />
 
                 {/* Time display */}
-                <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
+                <span className="hidden shrink-0 text-xs text-muted-foreground tabular-nums sm:inline">
                     {formatTime(currentTime)} / {formatTime(duration)}
                 </span>
 

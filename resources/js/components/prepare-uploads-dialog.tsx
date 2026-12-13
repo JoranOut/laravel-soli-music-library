@@ -355,7 +355,7 @@ export default function PrepareUploadsDialog({
                     </DialogDescription>
                 </DialogHeader>
 
-                <div className="grid min-h-0 flex-1 grid-cols-[220px_280px_1fr] gap-4">
+                <div className="grid min-h-0 flex-1 grid-rows-[minmax(0,1fr)_minmax(0,2fr)_minmax(0,2fr)] gap-4 md:grid-cols-[220px_280px_1fr] md:grid-rows-1">
                     {/* Left panel: file list */}
                     <div className="overflow-y-auto rounded-lg border p-2">
                         {formValues.map((upload, i) => {
