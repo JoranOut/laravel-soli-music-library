@@ -195,5 +195,9 @@
     "Deleted part": "Verwijderde partij",
     "No download logs found.": "Geen downloadlogboek gevonden.",
     "You must accept the terms of use first.": "Je moet eerst de gebruiksvoorwaarden accepteren.",
-    "Results per page": "Resultaten per pagina"
+    "Results per page": "Resultaten per pagina",
+    "Sort by": "Sorteer op",
+    "Ascending": "Oplopend",
+    "Descending": "Aflopend",
+    "arr.": "arr."
 }

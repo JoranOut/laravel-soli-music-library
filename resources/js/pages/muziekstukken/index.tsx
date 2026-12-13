@@ -116,6 +116,60 @@ type SortColumn =
 
 type Sort = { column: SortColumn; direction: 'asc' | 'desc' };
 
+const SORT_COLUMNS: { column: SortColumn; label: string }[] = [
+    { column: 'title', label: 'Title' },
+    { column: 'composer', label: 'Composer' },
+    { column: 'arranger', label: 'Arranger' },
+    { column: 'archive_number', label: 'Archive number' },
+    { column: 'publisher', label: 'Publisher' },
+    { column: 'music_type', label: 'Music type' },
+    { column: 'difficulty', label: 'Difficulty' },
+    { column: 'buy_date', label: 'Buy date' },
+    { column: 'audio', label: 'Audio' },
+];
+
+function AudioButtons({ piece }: { piece: Piece }) {
+    const { t } = useTranslation();
+    const { isPlaying, isCurrentTrack, toggle } = useAudioPlayer();
+
+    return (
+        <>
+            {piece.audio_youtube_url && (
+                <Button variant="ghost" size="icon" asChild>
+                    <a
+                        href={piece.audio_youtube_url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                    >
+                        <YouTubeIcon />
+                        <span className="sr-only">{t('Open on YouTube')}</span>
+                    </a>
+                </Button>
+            )}
+            {piece.audio_url && (
+                <Button
+                    variant="ghost"
+                    size="icon"
+                    onClick={() =>
+                        toggle({
+                            title: piece.title,
+                            composer: piece.composer,
+                            url: piece.audio_url!,
+                        })
+                    }
+                >
+                    {isCurrentTrack(piece.audio_url) && isPlaying ? (
+                        <Pause />
+                    ) : (
+                        <Play />
+                    )}
+                    <span className="sr-only">{t('Play')}</span>
+                </Button>
+            )}
+        </>
+    );
+}
+
 function SortableHead({
     column,
     label,
@@ -170,7 +224,6 @@ export default function Index({
     canEdit,
 }: Props) {
     const { t } = useTranslation();
-    const { isPlaying, isCurrentTrack, toggle } = useAudioPlayer();
     // Instruments filter state: { instrumentTypeId: minVoiceCount }
     const [instrumentVoices, setInstrumentVoices] = useState<
         Record<string, number>
@@ -336,7 +389,7 @@ export default function Index({
         >
             <Head title={t('All Pieces')} />
             <div className="space-y-6 p-6">
-                <div className="flex items-center justify-between">
+                <div className="flex flex-wrap items-center justify-between gap-4">
                     <Heading title={t('All Pieces')} />
                     {canEdit && (
                         <Button asChild>
@@ -349,21 +402,21 @@ export default function Index({
                 </div>
 
                 <div className="space-y-4">
-                    <div className="flex items-end gap-4">
+                    <div className="flex flex-wrap items-end gap-4">
                         <Input
                             placeholder={t('Search...')}
                             defaultValue={filters.search ?? ''}
                             onChange={(e) => handleSearch(e.target.value)}
-                            className="max-w-sm"
+                            className="w-full sm:max-w-sm"
                         />
-                        <div className="space-y-1">
+                        <div className="w-full space-y-1 sm:w-auto">
                             <Label>{t('In use by')}</Label>
                             <Select
                                 value={filters.orchestra ?? ''}
                                 onChange={(e) =>
                                     handleOrchestraFilter(e.target.value)
                                 }
-                                className="max-w-[200px]"
+                                className="sm:max-w-[200px]"
                             >
                                 <option value="">{t('All orchestras')}</option>
                                 {orchestras.map((o) => (
@@ -422,7 +475,10 @@ export default function Index({
                     </div>
 
                     {showMoreFilters && (
-                        <div className="flex flex-wrap items-end gap-4">
+                        <div
+                            data-testid="more-filters"
+                            className="grid grid-cols-1 gap-4 sm:flex sm:flex-wrap sm:items-end"
+                        >
                             <div className="space-y-1">
                                 <Label>{t('Composer')}</Label>
                                 <Combobox
@@ -647,7 +703,103 @@ export default function Index({
                     )}
                 </div>
 
-                <div className="rounded-lg border">
+                <div className="flex items-center gap-2 md:hidden">
+                    <Label htmlFor="mobile-sort" className="shrink-0">
+                        {t('Sort by')}
+                    </Label>
+                    <Select
+                        id="mobile-sort"
+                        value={sort.column}
+                        onChange={(e) =>
+                            navigate(
+                                sortParams({
+                                    column: e.target.value as SortColumn,
+                                    direction: sort.direction,
+                                }),
+                            )
+                        }
+                    >
+                        {SORT_COLUMNS.map(({ column, label }) => (
+                            <option key={column} value={column}>
+                                {t(label)}
+                            </option>
+                        ))}
+                    </Select>
+                    <Button
+                        variant="outline"
+                        size="icon"
+                        className="shrink-0"
+                        data-testid="sort-direction"
+                        onClick={() => handleSort(sort.column)}
+                    >
+                        {sort.direction === 'asc' ? <ArrowUp /> : <ArrowDown />}
+                        <span className="sr-only">
+                            {sort.direction === 'asc'
+                                ? t('Ascending')
+                                : t('Descending')}
+                        </span>
+                    </Button>
+                </div>
+
+                <ul data-testid="piece-cards" className="space-y-2 md:hidden">
+                    {pieces.data.length === 0 && (
+                        <li className="rounded-lg border p-4 text-center text-sm text-muted-foreground">
+                            {Object.values(filters).some(Boolean)
+                                ? t('No pieces found with the applied filters.')
+                                : t('No pieces found.')}
+                        </li>
+                    )}
+                    {pieces.data.map((piece) => (
+                        <li
+                            key={piece.id}
+                            className="flex items-start gap-2 rounded-lg border p-3"
+                        >
+                            <div className="min-w-0 flex-1 space-y-1">
+                                <Link
+                                    href={`/muziekstukken/${piece.id}`}
+                                    className="block font-medium hover:underline"
+                                >
+                                    {piece.title}
+                                </Link>
+                                <p className="text-sm text-muted-foreground">
+                                    {[
+                                        piece.composer,
+                                        piece.arranger &&
+                                            `${t('arr.')} ${piece.arranger}`,
+                                    ]
+                                        .filter(Boolean)
+                                        .join(' · ') || '-'}
+                                </p>
+                                {(piece.archive_number != null ||
+                                    piece.orchestras.length > 0) && (
+                                    <div className="flex flex-wrap items-center gap-1 text-xs text-muted-foreground">
+                                        {piece.archive_number != null && (
+                                            <span className="mr-1 tabular-nums">
+                                                #{piece.archive_number}
+                                            </span>
+                                        )}
+                                        {piece.orchestras.map((o) => (
+                                            <Badge
+                                                key={o.id}
+                                                variant="secondary"
+                                            >
+                                                {o.abbreviation || o.name}
+                                            </Badge>
+                                        ))}
+                                    </div>
+                                )}
+                            </div>
+                            <div className="flex shrink-0">
+                                <AudioButtons piece={piece} />
+                            </div>
+                        </li>
+                    ))}
+                </ul>
+
+                <div
+                    data-testid="piece-table"
+                    className="hidden rounded-lg border md:block"
+                >
                     <Table>
                         <TableHeader>
                             <TableRow>
@@ -784,51 +936,7 @@ export default function Index({
                                         </div>
                                     </TableCell>
                                     <TableCell>
-                                        {piece.audio_youtube_url && (
-                                            <Button
-                                                variant="ghost"
-                                                size="icon"
-                                                asChild
-                                            >
-                                                <a
-                                                    href={
-                                                        piece.audio_youtube_url
-                                                    }
-                                                    target="_blank"
-                                                    rel="noopener noreferrer"
-                                                >
-                                                    <YouTubeIcon />
-                                                    <span className="sr-only">
-                                                        {t('Open on YouTube')}
-                                                    </span>
-                                                </a>
-                                            </Button>
-                                        )}
-                                        {piece.audio_url && (
-                                            <Button
-                                                variant="ghost"
-                                                size="icon"
-                                                onClick={() =>
-                                                    toggle({
-                                                        title: piece.title,
-                                                        composer:
-                                                            piece.composer,
-                                                        url: piece.audio_url!,
-                                                    })
-                                                }
-                                            >
-                                                {isCurrentTrack(
-                                                    piece.audio_url,
-                                                ) && isPlaying ? (
-                                                    <Pause />
-                                                ) : (
-                                                    <Play />
-                                                )}
-                                                <span className="sr-only">
-                                                    {t('Play')}
-                                                </span>
-                                            </Button>
-                                        )}
+                                        <AudioButtons piece={piece} />
                                     </TableCell>
                                 </TableRow>
                             ))}
@@ -903,7 +1011,7 @@ export default function Index({
                             )}
                         </p>
                     </DialogHeader>
-                    <div className="columns-5 gap-6">
+                    <div className="columns-1 gap-6 sm:columns-3 lg:columns-5">
                         {familyGroups.map((group) => (
                             <div
                                 key={group.name}

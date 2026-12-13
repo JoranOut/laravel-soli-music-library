@@ -40,70 +40,76 @@ export function FamilyPartsGrid({
     renderRow,
     renderEmptyType,
 }: Props) {
+    // Columns follow the grid's own width, so it also fits inside a dialog.
     return (
-        <div className="grid gap-6 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
-            {families
-                .filter(
-                    ({ types }) =>
-                        showEmptyTypes ||
-                        types.some(({ parts: tp }) => tp.length > 0),
-                )
-                .map(({ familyName, types }) => (
-                    <div key={familyName} className="space-y-2">
-                        <h3 className="text-sm font-semibold">{familyName}</h3>
-                        <ul className="space-y-1">
-                            {types.flatMap(({ type, parts: typeParts }) => {
-                                if (typeParts.length === 0) {
-                                    if (!showEmptyTypes || !renderEmptyType)
-                                        return [];
-                                    return [
-                                        <Fragment key={type.id}>
-                                            {renderEmptyType(type)}
-                                        </Fragment>,
-                                    ];
-                                }
+        <div className="@container">
+            <div className="grid gap-6 @lg:grid-cols-2 @3xl:grid-cols-3 @5xl:grid-cols-4">
+                {families
+                    .filter(
+                        ({ types }) =>
+                            showEmptyTypes ||
+                            types.some(({ parts: tp }) => tp.length > 0),
+                    )
+                    .map(({ familyName, types }) => (
+                        <div key={familyName} className="space-y-2">
+                            <h3 className="text-sm font-semibold">
+                                {familyName}
+                            </h3>
+                            <ul className="space-y-1">
+                                {types.flatMap(({ type, parts: typeParts }) => {
+                                    if (typeParts.length === 0) {
+                                        if (!showEmptyTypes || !renderEmptyType)
+                                            return [];
+                                        return [
+                                            <Fragment key={type.id}>
+                                                {renderEmptyType(type)}
+                                            </Fragment>,
+                                        ];
+                                    }
 
-                                // Group by voice + note combination
-                                const groupKey = (p: Part) =>
-                                    `${p.voice ?? ''}\0${p.note ?? ''}`;
-                                const groupMap = new Map<string, Part[]>();
-                                for (const p of typeParts) {
-                                    const key = groupKey(p);
-                                    if (!groupMap.has(key))
-                                        groupMap.set(key, []);
-                                    groupMap.get(key)!.push(p);
-                                }
-                                const groups = Array.from(
-                                    groupMap.values(),
-                                ).sort(
-                                    (a, b) =>
-                                        (a[0].voice ?? 0) - (b[0].voice ?? 0),
-                                );
-                                const hasMultipleGroups =
-                                    groups.length > 1 ||
-                                    groups[0]?.[0]?.voice !== null ||
-                                    groups[0]?.[0]?.note !== null;
-
-                                return groups.map((groupParts) => {
-                                    const { voice, note } = groupParts[0];
-                                    return (
-                                        <Fragment
-                                            key={`${type.id}-${voice}-${note}`}
-                                        >
-                                            {renderRow({
-                                                type,
-                                                voice,
-                                                hasMultipleVoices:
-                                                    hasMultipleGroups,
-                                                parts: groupParts,
-                                            })}
-                                        </Fragment>
+                                    // Group by voice + note combination
+                                    const groupKey = (p: Part) =>
+                                        `${p.voice ?? ''}\0${p.note ?? ''}`;
+                                    const groupMap = new Map<string, Part[]>();
+                                    for (const p of typeParts) {
+                                        const key = groupKey(p);
+                                        if (!groupMap.has(key))
+                                            groupMap.set(key, []);
+                                        groupMap.get(key)!.push(p);
+                                    }
+                                    const groups = Array.from(
+                                        groupMap.values(),
+                                    ).sort(
+                                        (a, b) =>
+                                            (a[0].voice ?? 0) -
+                                            (b[0].voice ?? 0),
                                     );
-                                });
-                            })}
-                        </ul>
-                    </div>
-                ))}
+                                    const hasMultipleGroups =
+                                        groups.length > 1 ||
+                                        groups[0]?.[0]?.voice !== null ||
+                                        groups[0]?.[0]?.note !== null;
+
+                                    return groups.map((groupParts) => {
+                                        const { voice, note } = groupParts[0];
+                                        return (
+                                            <Fragment
+                                                key={`${type.id}-${voice}-${note}`}
+                                            >
+                                                {renderRow({
+                                                    type,
+                                                    voice,
+                                                    hasMultipleVoices:
+                                                        hasMultipleGroups,
+                                                    parts: groupParts,
+                                                })}
+                                            </Fragment>
+                                        );
+                                    });
+                                })}
+                            </ul>
+                        </div>
+                    ))}
+            </div>
         </div>
     );
 }

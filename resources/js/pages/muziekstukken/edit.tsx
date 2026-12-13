@@ -562,7 +562,7 @@ export default function Edit({
             <Head title={piece.title} />
             <div className="space-y-10 p-6">
                 {/* Page heading with save button */}
-                <div className="flex items-center justify-between">
+                <div className="flex flex-wrap items-center justify-between gap-4">
                     <Heading title={t('Edit piece')} />
                     <Button onClick={saveAll} disabled={saving}>
                         <Save />
@@ -598,7 +598,7 @@ export default function Edit({
                                         className="w-full max-w-md"
                                     />
                                 )}
-                                <div className="flex items-center gap-4">
+                                <div className="flex flex-wrap items-center gap-4">
                                     <input
                                         ref={audioInputRef}
                                         type="file"
@@ -700,7 +700,7 @@ export default function Edit({
                                                                         v,
                                                                     )
                                                                 }
-                                                                className="max-w-[250px]"
+                                                                className="max-w-[250px] min-w-[180px]"
                                                             />
                                                         </TableCell>
                                                         <TableCell>
@@ -751,6 +751,7 @@ export default function Edit({
                                                                 placeholder={t(
                                                                     'Details',
                                                                 )}
+                                                                className="min-w-[150px]"
                                                             />
                                                         </TableCell>
                                                         <TableCell>
@@ -890,7 +891,7 @@ export default function Edit({
                                                                                 v,
                                                                             )
                                                                         }
-                                                                        className="max-w-[250px]"
+                                                                        className="max-w-[250px] min-w-[180px]"
                                                                     />
                                                                 </TableCell>
                                                                 <TableCell>
@@ -934,7 +935,7 @@ export default function Edit({
                                                                                     .value,
                                                                             )
                                                                         }
-                                                                        className="w-full"
+                                                                        className="w-full min-w-[60px]"
                                                                         placeholder="-"
                                                                     />
                                                                 </TableCell>
@@ -1030,7 +1031,7 @@ export default function Edit({
                                 )}
 
                                 {/* Upload new parts */}
-                                <div className="flex items-center gap-2">
+                                <div className="flex flex-wrap items-center gap-2">
                                     <input
                                         ref={fileInputRef}
                                         type="file"
@@ -1130,7 +1131,7 @@ export default function Edit({
                     </DialogHeader>
 
                     {viewPart && (
-                        <div className="grid min-h-0 flex-1 grid-cols-[280px_1fr] gap-4">
+                        <div className="grid min-h-0 flex-1 grid-rows-[minmax(0,2fr)_minmax(0,3fr)] gap-4 md:grid-cols-[280px_1fr] md:grid-rows-1">
                             {/* Left panel: form */}
                             <div className="overflow-y-auto rounded-lg border bg-muted/80 p-4">
                                 <PartEditFields

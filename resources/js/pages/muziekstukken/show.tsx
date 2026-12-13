@@ -259,11 +259,11 @@ export default function Show({
             <div className="space-y-10 p-6">
                 {/* Piece metadata */}
                 <section className="space-y-6">
-                    <div className="flex items-center justify-between">
+                    <div className="flex flex-wrap items-center justify-between gap-4">
                         <Heading
                             title={`${piece.archive_number ? piece.archive_number + ' — ' : ''}${piece.title}`}
                         />
-                        <div className="flex items-center gap-2">
+                        <div className="flex flex-wrap items-center gap-2">
                             {canCreateSpeelperiodes && (
                                 <Button
                                     variant="outline"
@@ -365,7 +365,7 @@ export default function Show({
                     {/* In use by */}
                     {visibleSpeelperiodes.length > 0 && (
                         <div className="space-y-3">
-                            <div className="flex items-center justify-between">
+                            <div className="flex flex-wrap items-center justify-between gap-2">
                                 <dt className="text-sm text-muted-foreground">
                                     {t('In use by')}
                                 </dt>

@@ -155,7 +155,7 @@ export function BatchPrintDialog({
 
     return (
         <Dialog open={open} onOpenChange={handleOpenChange}>
-            <DialogContent className="max-w-3xl">
+            <DialogContent className="flex w-[calc(100%-2rem)] max-w-6xl flex-col">
                 <DialogHeader>
                     <DialogTitle>{t('Drukklaar maken')}</DialogTitle>
                     <DialogDescription>
@@ -167,7 +167,10 @@ export function BatchPrintDialog({
 
                 {status === 'idle' || status === 'error' ? (
                     <>
-                        <div className="max-h-[60vh] space-y-6 overflow-y-auto pr-1">
+                        <div
+                            data-testid="print-parts"
+                            className="-mr-2 min-h-0 flex-1 space-y-6 overflow-y-auto pr-2"
+                        >
                             {/* Conductor parts */}
                             {conductorParts.length > 0 && (
                                 <div className="space-y-2">
@@ -178,7 +181,7 @@ export function BatchPrintDialog({
                                         {conductorParts.map((part) => (
                                             <li
                                                 key={part.id}
-                                                className={`flex items-center justify-between text-sm ${!part.download_url ? 'text-muted-foreground/50' : ''}`}
+                                                className={`flex items-center justify-between gap-2 text-sm ${!part.download_url ? 'text-muted-foreground/50' : ''}`}
                                             >
                                                 <span>
                                                     {part.original_filename ??
@@ -202,7 +205,7 @@ export function BatchPrintDialog({
                                                                 ),
                                                             )
                                                         }
-                                                        className="w-[70px]"
+                                                        className="w-[70px] shrink-0"
                                                     />
                                                 ) : (
                                                     <span>&mdash;</span>
@@ -217,7 +220,7 @@ export function BatchPrintDialog({
                                 families={families}
                                 showEmptyTypes
                                 renderEmptyType={(type) => (
-                                    <li className="flex items-center justify-between text-sm text-muted-foreground/50">
+                                    <li className="flex items-center justify-between gap-2 text-sm text-muted-foreground/50">
                                         <span>{type.name}</span>
                                         <span>&mdash;</span>
                                     </li>
@@ -227,7 +230,7 @@ export function BatchPrintDialog({
                                     const hasPdf = !!part.download_url;
                                     return (
                                         <li
-                                            className={`flex items-center justify-between text-sm ${!hasPdf ? 'text-muted-foreground/50' : ''}`}
+                                            className={`flex items-center justify-between gap-2 text-sm ${!hasPdf ? 'text-muted-foreground/50' : ''}`}
                                         >
                                             <VoiceLabel group={group} />
                                             {hasPdf ? (
@@ -245,7 +248,7 @@ export function BatchPrintDialog({
                                                             ),
                                                         )
                                                     }
-                                                    className="w-[70px]"
+                                                    className="w-[70px] shrink-0"
                                                 />
                                             ) : (
                                                 <span>&mdash;</span>
@@ -325,7 +328,7 @@ export function BatchPrintDialog({
                 ) : (
                     /* status === 'done' */
                     <>
-                        <div className="space-y-3 py-2">
+                        <div className="-mr-2 min-h-0 flex-1 space-y-3 overflow-y-auto py-2 pr-2">
                             <p className="text-sm text-muted-foreground">
                                 {t(
                                     'De volgende PDF-bestanden zijn klaar. Klik op "Openen" om ze in een nieuw tabblad te openen voor het printen.',
