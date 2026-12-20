@@ -102,7 +102,7 @@
             "php-http/discovery": true
         },
         "platform": {
-            "php": "8.4.26"
+            "php": "8.5.14"
         },
         "policy": {
             "cooldown": {
