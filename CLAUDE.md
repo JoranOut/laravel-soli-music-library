@@ -22,3 +22,7 @@ A sender signs a timestamp together with the body:
 The receiver rejects a timestamp more than `SOLI_ADMIN_WEBHOOK_TOLERANCE` seconds (default 300) from its own clock, in either direction, and accepts each signature once (`Cache::add`, so the cache store must be shared across workers). A sender that retries must re-sign with a new timestamp.
 
 `SOLI_ADMIN_WEBHOOK_ALLOW_LEGACY_SIGNATURE` (default `true`) keeps the old scheme alive: no timestamp header, signature over the body alone, replayable forever. A request that carries a timestamp header always goes through the new check. The end state is the flag set to `false`. Since nothing sends the old scheme today, you can set it to `false` on the next deploy. Once a sender exists, deploy in this order: this receiver, then the sender with timestamps, then the flag to `false` and `php artisan config:cache`. Then remove the flag and the legacy branch from the code.
+
+## Composer and security updates
+
+Same setup as `laravel-soli-administration`; that repo's `CLAUDE.md` explains it under "Composer cooldown", "Security updates in Renovate" and "Security release not yet on Packagist". In short: Composer and Renovate both withhold versions younger than 3 days, security fixes included. For a fix stuck before Packagist, add a `vcs` repository in one PR and open the revert PR straight away. Any cleanup left over from the wait, such as advisory IDs under `config.audit.ignore`, goes in that revert PR. Never ignore an advisory to get around a stuck release.
