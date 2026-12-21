@@ -1,24 +1,71 @@
 name: Release
 
-# Builds an installable zip of main and publishes it as a GitHub release, which the
-# update page on the server installs. Hourly rather than on push: merges made by
-# auto-merge use GITHUB_TOKEN, and those pushes trigger no workflow.
+# Builds an installable zip of main and publishes it as release r<commit count>, which
+# the update page on the server installs. Same idea as the nightlies of the WordPress
+# plugins, but built after every merge instead of once a night.
+#
+# Merges made by auto-merge use GITHUB_TOKEN, and those pushes trigger no workflow.
+# So a successful tests run on a pull request starts this workflow, which waits for
+# that pull request to merge. A push to main covers merges made by hand, and the
+# nightly run catches anything the other two missed.
 on:
+  push:
+    branches: [main]
+  workflow_run:
+    workflows: [tests]
+    types: [completed]
   schedule:
-    - cron: '23 * * * *'
+    - cron: '0 2 * * *'
   workflow_dispatch:
 
 permissions:
   contents: write
-
-concurrency:
-  group: release
-  cancel-in-progress: false
+  pull-requests: read
 
 jobs:
+  wait-for-merge:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    if: >-
+      github.event_name != 'workflow_run' || (
+        github.event.workflow_run.event == 'pull_request' &&
+        github.event.workflow_run.conclusion == 'success' &&
+        github.event.workflow_run.pull_requests[0] != null)
+    outputs:
+      merged: ${{ steps.wait.outputs.merged }}
+    steps:
+      - name: Wait for the pull request to merge
+        id: wait
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR: ${{ github.event.workflow_run.pull_requests[0].number }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" != "workflow_run" ]; then
+            echo "merged=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          # Auto-merge waits for every required check, so the merge can trail this
+          # run by a few minutes. Give up after 30; the nightly run catches up.
+          for _ in $(seq 60); do
+            STATE=$(gh pr view "$PR" --repo "$GITHUB_REPOSITORY" --json state --jq .state || echo UNKNOWN)
+            case "$STATE" in
+              MERGED) echo "PR #$PR merged."; echo "merged=true" >> "$GITHUB_OUTPUT"; exit 0 ;;
+              CLOSED) echo "PR #$PR closed without merging."; break ;;
+            esac
+            sleep 30
+          done
+          echo "merged=false" >> "$GITHUB_OUTPUT"
+
   release:
+    needs: wait-for-merge
+    if: needs.wait-for-merge.outputs.merged == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    # A queued run builds main as it is when it starts, so a newer queued run may
+    # replace an older one.
+    concurrency:
+      group: release
+      cancel-in-progress: false
 
     steps:
       - name: Checkout repository
@@ -87,6 +134,22 @@ jobs:
             unzip -l "muzitheek-$TAG.zip" "$required" >/dev/null || { echo "::error::$required missing from the zip"; exit 1; }
           done
 
+      - name: Prune old releases
+        if: steps.tag.outputs.skip == 'false'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          KEEP: 14
+        run: |
+          # Keep the newest $KEEP releases, so the update page can still roll back to a
+          # recent build. Sorted by commit count, not by date. The new release does not
+          # exist yet, so keep KEEP-1.
+          gh release list --repo "$GITHUB_REPOSITORY" --limit 200 --json tagName \
+            --jq '.[].tagName | select(test("^r[0-9]+$"))' \
+            | sort -t r -k2 -rn | tail -n +"$KEEP" | while read -r tag; do
+              echo "Deleting release $tag"
+              gh release delete "$tag" --repo "$GITHUB_REPOSITORY" --yes --cleanup-tag || true
+            done
+
       - name: Publish release
         if: steps.tag.outputs.skip == 'false'
         env:
@@ -94,9 +157,11 @@ jobs:
           TAG: ${{ steps.tag.outputs.tag }}
           SHA: ${{ steps.tag.outputs.sha }}
         run: |
+          # The update page shows these notes, so keep the body to the commits and put
+          # the build details below the rule.
           PREV=$(git tag --list 'r*' --sort=-v:refname | head -1)
           {
-            if [ -n "$PREV" ]; then
+            if [ -n "$PREV" ] && git merge-base --is-ancestor "$PREV" "$SHA" 2>/dev/null; then
               git log "$PREV..$SHA" --pretty=format:'- %s' --no-merges
             else
               git log -20 --pretty=format:'- %s' --no-merges "$SHA"
@@ -105,10 +170,13 @@ jobs:
             echo
             echo "---"
             echo
+            echo "Build $TAG, built from $SHA on $(date -u +%Y-%m-%d)."
             if [ -n "$PREV" ]; then
+              echo
               echo "**Full changelog:** https://github.com/$GITHUB_REPOSITORY/compare/$PREV...$TAG"
             fi
           } > notes.md
+          cat notes.md
           gh release create "$TAG" "muzitheek-$TAG.zip" \
             --repo "$GITHUB_REPOSITORY" \
             --target "$SHA" \
