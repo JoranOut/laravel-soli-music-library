@@ -1,8 +1,10 @@
 name: Release
 
-# Builds an installable zip of main and publishes it as release r<commit count>, which
-# the update page on the server installs. Same idea as the nightlies of the WordPress
-# plugins, but built after every merge instead of once a night.
+# Builds an installable zip of main and publishes it as release nightly.<commit count>,
+# which the update page on the server installs. Named like the nightlies of the
+# WordPress plugins, but built after every merge instead of once a night. The apps
+# carry no version number, so the tag is the build number alone. Older releases are
+# tagged r<commit count>.
 #
 # Merges made by auto-merge use GITHUB_TOKEN, and those pushes trigger no workflow.
 # So a successful tests run on a pull request starts this workflow, which waits for
@@ -81,7 +83,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           # The commit count orders releases and only grows on main.
-          TAG="r$(git rev-list --count HEAD)"
+          TAG="nightly.$(git rev-list --count HEAD)"
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
           echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
           if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
@@ -144,8 +146,9 @@ jobs:
           # recent build. Sorted by commit count, not by date. The new release does not
           # exist yet, so keep KEEP-1.
           gh release list --repo "$GITHUB_REPOSITORY" --limit 200 --json tagName \
-            --jq '.[].tagName | select(test("^r[0-9]+$"))' \
-            | sort -t r -k2 -rn | tail -n +"$KEEP" | while read -r tag; do
+            --jq '.[].tagName | select(test("^(r|nightly\\.)[0-9]+$"))' \
+            | awk '{ n = $0; gsub(/[^0-9]/, "", n); print n "\t" $0 }' | sort -rn | cut -f2 \
+            | tail -n +"$KEEP" | while read -r tag; do
               echo "Deleting release $tag"
               gh release delete "$tag" --repo "$GITHUB_REPOSITORY" --yes --cleanup-tag || true
             done
@@ -159,7 +162,8 @@ jobs:
         run: |
           # The update page shows these notes, so keep the body to the commits and put
           # the build details below the rule.
-          PREV=$(git tag --list 'r*' --sort=-v:refname | head -1)
+          PREV=$(git tag --list 'nightly.*' --sort=-v:refname | head -1)
+          [ -n "$PREV" ] || PREV=$(git tag --list 'r[0-9]*' --sort=-v:refname | head -1)
           {
             if [ -n "$PREV" ] && git merge-base --is-ancestor "$PREV" "$SHA" 2>/dev/null; then
               git log "$PREV..$SHA" --pretty=format:'- %s' --no-merges
@@ -170,7 +174,7 @@ jobs:
             echo
             echo "---"
             echo
-            echo "Build $TAG, built from $SHA on $(date -u +%Y-%m-%d)."
+            echo "Nightly build ${TAG#nightly.}, built from $SHA on $(date -u +%Y-%m-%d)."
             if [ -n "$PREV" ]; then
               echo
               echo "**Full changelog:** https://github.com/$GITHUB_REPOSITORY/compare/$PREV...$TAG"
@@ -180,5 +184,5 @@ jobs:
           gh release create "$TAG" "muzitheek-$TAG.zip" \
             --repo "$GITHUB_REPOSITORY" \
             --target "$SHA" \
-            --title "$TAG" \
+            --title "Nightly build ${TAG#nightly.}" \
             --notes-file notes.md
