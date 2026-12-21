@@ -6,6 +6,15 @@
 
 The deploy script is the one from `laravel-soli-administration` with `muzitheek.soli.nl` filled in; that repo's `CLAUDE.md` explains it under "Deploy". Keep the two in step. `scripts/deploy/test-deploy-rollback.sh` is identical in both repos and runs first in the tests workflow. In short: back up the database, migrate, swap `staging` to `current`, warm caches, health-check, and roll back the code (never the database) on any failure after the swap. The deploy refuses to start while `CACHE_STORE=file` is set in the shared `.env`, or while `.deploy-state` says an earlier deploy died after the swap; inspect the server, then delete that file.
 
+## In-app updates (Antagonist)
+
+The same mechanism as in `laravel-soli-administration`; that repo's `CLAUDE.md` explains it under "In-app updates". Keep the two in step. `deploy.yml` stays for the Hetzner VPS until the move is done.
+
+- `release.yml` runs hourly and on dispatch, and publishes `muzitheek-r<commit count>.zip` as release `r<count>` when main has moved.
+- `/admin/updates` is for the `admin` session role only (`EnsureUserIsAdmin`). The button queues an `AppUpdate`, `app:update --pending` installs it, and the page polls its progress.
+- Layout under `UPDATE_ROOT`: `releases/<tag>/`, `shared/.env`, `shared/storage/` and `current -> releases/<tag>`, with the web root pointing at `current/public`.
+- Cron on the server: `* * * * * cd <UPDATE_ROOT>/current && php artisan schedule:run`. Unlike admin, the scheduler does not drain a queue, because this app queues no jobs.
+
 ## PHP version
 
 `.php-version` holds the PHP patch production must run at least. This app shares its Hetzner server, and that server's PHP, with `laravel-soli-administration`, so keep both pins equal; the setup is identical and documented in that repo's `CLAUDE.md` under "PHP version". In short: CI reads the pin, `scripts/check-php-version.sh` keeps Sail, `config.platform.php` and the workflows in line with it, Renovate bumps the patch, and the deploy refuses a server running an older PHP.

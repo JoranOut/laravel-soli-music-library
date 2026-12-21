@@ -1,0 +1,116 @@
+name: Release
+
+# Builds an installable zip of main and publishes it as a GitHub release, which the
+# update page on the server installs. Hourly rather than on push: merges made by
+# auto-merge use GITHUB_TOKEN, and those pushes trigger no workflow.
+on:
+  schedule:
+    - cron: '23 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Determine release tag
+        id: tag
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          # The commit count orders releases and only grows on main.
+          TAG="r$(git rev-list --count HEAD)"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Release $TAG exists; main has not moved."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Setup PHP
+        if: steps.tag.outputs.skip == 'false'
+        uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
+        env:
+          update: true
+        with:
+          php-version-file: .php-version
+          extensions: mbstring, pdo, pdo_mysql
+          tools: composer:v2
+
+      - name: Install PHP dependencies
+        if: steps.tag.outputs.skip == 'false'
+        run: composer install --no-dev --optimize-autoloader --no-interaction --prefer-dist
+
+      - name: Setup Node.js
+        if: steps.tag.outputs.skip == 'false'
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '26'
+          cache: 'npm'
+
+      - name: Build frontend
+        if: steps.tag.outputs.skip == 'false'
+        run: |
+          npm ci
+          npm run build
+
+      - name: Package
+        if: steps.tag.outputs.skip == 'false'
+        env:
+          TAG: ${{ steps.tag.outputs.tag }}
+          SHA: ${{ steps.tag.outputs.sha }}
+        run: |
+          jq -n --arg tag "$TAG" --arg commit "$SHA" --arg built_at "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+            '{tag: $tag, commit: $commit, built_at: $built_at}' > RELEASE.json
+          zip -r -q "muzitheek-$TAG.zip" . \
+            -x '.git/*' '.github/*' 'node_modules/*' 'tests/*' 'storage/*' 'scripts/*' \
+               'resources/js/*' 'resources/css/*' '.env' '.env.*' '*.zip' 'PLAN.md'
+          unzip -l "muzitheek-$TAG.zip" | tail -1
+          for required in RELEASE.json artisan vendor/autoload.php public/build/manifest.json; do
+            unzip -l "muzitheek-$TAG.zip" "$required" >/dev/null || { echo "::error::$required missing from the zip"; exit 1; }
+          done
+
+      - name: Publish release
+        if: steps.tag.outputs.skip == 'false'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ steps.tag.outputs.tag }}
+          SHA: ${{ steps.tag.outputs.sha }}
+        run: |
+          PREV=$(git tag --list 'r*' --sort=-v:refname | head -1)
+          {
+            if [ -n "$PREV" ]; then
+              git log "$PREV..$SHA" --pretty=format:'- %s' --no-merges
+            else
+              git log -20 --pretty=format:'- %s' --no-merges "$SHA"
+            fi
+            echo
+            echo
+            echo "---"
+            echo
+            if [ -n "$PREV" ]; then
+              echo "**Full changelog:** https://github.com/$GITHUB_REPOSITORY/compare/$PREV...$TAG"
+            fi
+          } > notes.md
+          gh release create "$TAG" "muzitheek-$TAG.zip" \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$SHA" \
+            --title "$TAG" \
+            --notes-file notes.md

@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\AppUpdateController;
 use App\Http\Controllers\Admin\DownloadLogController;
 use App\Http\Controllers\Admin\GenreController;
 use App\Http\Controllers\Admin\InstrumentAliasController;
@@ -111,6 +112,8 @@ Route::middleware(['auth', EnsureUserIsAdmin::class])->group(function () {
     Route::get('/admin/roles', [RolePermissionController::class, 'index'])->name('admin.roles');
     Route::put('/admin/roles/{role}', [RolePermissionController::class, 'update'])->name('admin.roles.update');
     Route::delete('/muziekstukken/{piece}/parts', [PartController::class, 'destroyAll'])->name('muziekstukken.parts.destroy-all')->can('delete partijen');
+    Route::get('/admin/updates', [AppUpdateController::class, 'index'])->name('admin.updates');
+    Route::post('/admin/updates', [AppUpdateController::class, 'store'])->name('admin.updates.store');
 });
 
 Route::middleware(['auth', 'can:manage-instrument-aliases'])->group(function () {
