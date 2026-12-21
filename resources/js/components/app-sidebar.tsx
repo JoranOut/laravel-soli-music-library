@@ -6,6 +6,7 @@ import {
     Library,
     ListMusic,
     Music,
+    PackageCheck,
     Rocket,
     Shield,
     ShoppingCart,
@@ -113,6 +114,14 @@ export function AppSidebar() {
             title: t('Download logs'),
             href: '/admin/download-logs',
             icon: Download,
+        });
+    }
+
+    if (roles.includes('admin')) {
+        adminItems.push({
+            title: t('Updates'),
+            href: '/admin/updates',
+            icon: PackageCheck,
         });
     }
 
