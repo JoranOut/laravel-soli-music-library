@@ -1,7 +1,7 @@
 import { Head, router } from '@inertiajs/react';
 import { Check, Pencil, Plus, Settings, Trash2, X } from 'lucide-react';
 import { useState } from 'react';
-import { Heading } from '@/components/heading';
+import { PageBanner } from '@/components/page-banner';
 import { Button } from '@/components/ui/button';
 import { Combobox } from '@/components/ui/combobox';
 import {
@@ -209,13 +209,13 @@ export default function InstrumentTypes({ instrumentTypes, families }: Props) {
         >
             <Head title={t('Instrument types')} />
             <div className="space-y-6 p-6">
-                <div className="flex flex-wrap items-start justify-between gap-4">
-                    <Heading
-                        title={t('Instrument types')}
-                        description={t(
-                            'Manage the available instrument types for music parts.',
-                        )}
-                    />
+                <PageBanner
+                    eyebrow={t('Admin')}
+                    title={t('Instrument types')}
+                    description={t(
+                        'Manage the available instrument types for music parts.',
+                    )}
+                >
                     <Button
                         variant="outline"
                         size="sm"
@@ -224,9 +224,9 @@ export default function InstrumentTypes({ instrumentTypes, families }: Props) {
                         <Settings className="mr-2 h-4 w-4" />
                         {t('Manage families')}
                     </Button>
-                </div>
+                </PageBanner>
 
-                <div className="overflow-x-auto rounded-lg border">
+                <div className="overflow-x-auto rounded-lg border border-soli-line">
                     <Table>
                         <TableHeader>
                             <TableRow>

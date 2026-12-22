@@ -16,7 +16,7 @@ export default function AppSidebarLayout({
     return (
         <AppShell>
             <AppSidebar />
-            <AppContent className="overflow-x-clip">
+            <AppContent className="min-w-0 overflow-x-clip">
                 <AppSidebarHeader breadcrumbs={breadcrumbs} />
                 {children}
             </AppContent>

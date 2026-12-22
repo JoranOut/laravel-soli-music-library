@@ -1,6 +1,6 @@
 import { Head } from '@inertiajs/react';
 import { useState } from 'react';
-import { Heading } from '@/components/heading';
+import { PageBanner } from '@/components/page-banner';
 import { useTranslation } from '@/hooks/use-translation';
 import { useUnsavedChanges } from '@/hooks/use-unsaved-changes';
 import AppLayout from '@/layouts/app-layout';
@@ -16,6 +16,7 @@ type Props = {
     arrangerSuggestions: string[];
     publisherSuggestions: string[];
     difficultySuggestions: string[];
+    boughtForSuggestions: string[];
     boughtForOccasionSuggestions: string[];
 };
 
@@ -28,6 +29,7 @@ export default function Create({
     arrangerSuggestions,
     publisherSuggestions,
     difficultySuggestions,
+    boughtForSuggestions,
     boughtForOccasionSuggestions,
 }: Props) {
     const { t } = useTranslation();
@@ -44,7 +46,7 @@ export default function Create({
         >
             <Head title={t('New piece')} />
             <div className="space-y-6 p-6">
-                <Heading title={t('New piece')} />
+                <PageBanner eyebrow={t('Piece')} title={t('New piece')} />
                 <PieceForm
                     orchestras={orchestras}
                     action="/muziekstukken"
@@ -57,6 +59,7 @@ export default function Create({
                     arrangerSuggestions={arrangerSuggestions}
                     publisherSuggestions={publisherSuggestions}
                     difficultySuggestions={difficultySuggestions}
+                    boughtForSuggestions={boughtForSuggestions}
                     boughtForOccasionSuggestions={boughtForOccasionSuggestions}
                 />
             </div>

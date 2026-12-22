@@ -254,6 +254,7 @@ class PieceController extends Controller
             'arrangerSuggestions' => $suggestions['arrangers'],
             'publisherSuggestions' => $suggestions['publishers'],
             'difficultySuggestions' => $suggestions['difficulties'],
+            'boughtForSuggestions' => $suggestions['boughtFors'],
             'boughtForOccasionSuggestions' => $suggestions['boughtForOccasions'],
         ]);
     }
@@ -328,6 +329,7 @@ class PieceController extends Controller
             'arrangerSuggestions' => $suggestions['arrangers'],
             'publisherSuggestions' => $suggestions['publishers'],
             'difficultySuggestions' => $suggestions['difficulties'],
+            'boughtForSuggestions' => $suggestions['boughtFors'],
             'boughtForOccasionSuggestions' => $suggestions['boughtForOccasions'],
         ];
 
@@ -627,6 +629,9 @@ class PieceController extends Controller
         $difficulties = Piece::whereNotNull('difficulty')->where('difficulty', '!=', '')
             ->distinct()->pluck('difficulty')->sort()->values();
 
+        $boughtFors = Piece::whereNotNull('bought_for')->where('bought_for', '!=', '')
+            ->distinct()->pluck('bought_for')->sort()->values();
+
         $boughtForOccasions = Piece::whereNotNull('bought_for_occasion')->where('bought_for_occasion', '!=', '')
             ->distinct()->pluck('bought_for_occasion')->sort()->values();
 
@@ -637,6 +642,7 @@ class PieceController extends Controller
             'arrangers' => $arrangers,
             'publishers' => $publishers,
             'difficulties' => $difficulties,
+            'boughtFors' => $boughtFors,
             'boughtForOccasions' => $boughtForOccasions,
         ];
     }

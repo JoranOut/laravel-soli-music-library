@@ -43,7 +43,11 @@ const NavLink = forwardRef<
         );
     }
     return (
-        <Link ref={ref} href={href} className={props.className}>
+        <Link
+            ref={ref}
+            href={href}
+            {...(props as Omit<InertiaLinkProps, 'href'>)}
+        >
             {children}
         </Link>
     );
@@ -60,7 +64,9 @@ export function NavMain({
 
     return (
         <SidebarGroup className="px-2 py-0">
-            <SidebarGroupLabel>{label}</SidebarGroupLabel>
+            <SidebarGroupLabel className="font-semibold tracking-wide text-soli-maroon/70 uppercase">
+                {label}
+            </SidebarGroupLabel>
             <SidebarMenu>
                 {items.map((item) =>
                     item.children && item.children.length > 0 ? (
@@ -141,6 +147,7 @@ export function NavMain({
                                 asChild
                                 isActive={isCurrentUrl(item.href)}
                                 tooltip={{ children: item.title }}
+                                className="data-[active=true]:shadow-[inset_3px_0_0_var(--soli-gold)] [&>svg]:text-soli-maroon/60 data-[active=true]:[&>svg]:text-soli-maroon"
                             >
                                 <NavLink
                                     href={item.href}

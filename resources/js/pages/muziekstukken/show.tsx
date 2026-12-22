@@ -14,6 +14,7 @@ import { DateView } from '@/components/date-view';
 import { FamilyPartsGrid, VoiceLabel } from '@/components/family-parts-grid';
 import { Heading } from '@/components/heading';
 import { YouTubeIcon } from '@/components/icons/youtube';
+import { PageBanner } from '@/components/page-banner';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import type { ComboboxOption } from '@/components/ui/combobox';
@@ -257,51 +258,50 @@ export default function Show({
         >
             <Head title={piece.title} />
             <div className="space-y-10 p-6">
+                <PageBanner
+                    eyebrow={
+                        [piece.composer, piece.arranger]
+                            .filter(Boolean)
+                            .join(' · ') || t('Piece')
+                    }
+                    title={`${piece.archive_number ? piece.archive_number + ' — ' : ''}${piece.title}`}
+                >
+                    {canCreateSpeelperiodes && (
+                        <Button
+                            variant="outline"
+                            onClick={() => {
+                                setSpeelperiodeForm({
+                                    orchestra_id: '',
+                                    van: '',
+                                    tot: '',
+                                    details: '',
+                                });
+                                setSpeelperiodeDialogOpen(true);
+                            }}
+                        >
+                            <Plus />
+                            {t('Add play period')}
+                        </Button>
+                    )}
+                    {canEdit && parts.some((p) => p.download_url) && (
+                        <Button
+                            variant="outline"
+                            onClick={() => setBatchPrintOpen(true)}
+                        >
+                            <Printer />
+                            {t('Drukklaar maken')}
+                        </Button>
+                    )}
+                    {canEdit && (
+                        <Button variant="outline" size="icon" asChild>
+                            <Link href={`/muziekstukken/${piece.id}/edit`}>
+                                <Pencil />
+                            </Link>
+                        </Button>
+                    )}
+                </PageBanner>
                 {/* Piece metadata */}
                 <section className="space-y-6">
-                    <div className="flex flex-wrap items-center justify-between gap-4">
-                        <Heading
-                            title={`${piece.archive_number ? piece.archive_number + ' — ' : ''}${piece.title}`}
-                        />
-                        <div className="flex flex-wrap items-center gap-2">
-                            {canCreateSpeelperiodes && (
-                                <Button
-                                    variant="outline"
-                                    onClick={() => {
-                                        setSpeelperiodeForm({
-                                            orchestra_id: '',
-                                            van: '',
-                                            tot: '',
-                                            details: '',
-                                        });
-                                        setSpeelperiodeDialogOpen(true);
-                                    }}
-                                >
-                                    <Plus />
-                                    {t('Add play period')}
-                                </Button>
-                            )}
-                            {canEdit && parts.some((p) => p.download_url) && (
-                                <Button
-                                    variant="outline"
-                                    onClick={() => setBatchPrintOpen(true)}
-                                >
-                                    <Printer />
-                                    {t('Drukklaar maken')}
-                                </Button>
-                            )}
-                            {canEdit && (
-                                <Button variant="outline" size="icon" asChild>
-                                    <Link
-                                        href={`/muziekstukken/${piece.id}/edit`}
-                                    >
-                                        <Pencil />
-                                    </Link>
-                                </Button>
-                            )}
-                        </div>
-                    </div>
-
                     <dl className="grid gap-4 sm:grid-cols-2 md:grid-cols-3">
                         <Field label={t('Status')} value={piece.status} />
                         <Field label={t('Composer')} value={piece.composer} />
@@ -489,7 +489,7 @@ export default function Show({
                                     {t('No parts uploaded yet.')}
                                 </p>
                             ) : (
-                                <div className="rounded-lg border">
+                                <div className="overflow-hidden rounded-lg border border-soli-line">
                                     <Table>
                                         <TableHeader>
                                             <TableRow>

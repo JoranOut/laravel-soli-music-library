@@ -305,6 +305,25 @@ it('shows the edit form with piece data and instrument types', function () {
         );
 });
 
+it('suggests earlier bought-for values on the create and edit forms', function (string $page) {
+    $user = User::factory()->create();
+    $piece = Piece::factory()->create(['bought_for' => 'Harmonie orkest']);
+    Piece::factory()->create(['bought_for' => 'Bigband']);
+    Piece::factory()->create(['bought_for' => 'Bigband']);
+    Piece::factory()->create(['bought_for' => '']);
+
+    $url = $page === 'create' ? '/muziekstukken/create' : "/muziekstukken/{$piece->id}/edit";
+
+    $this->actingAsRoles($user, ['admin'])
+        ->withSession(['roles' => ['admin']])
+        ->get($url)
+        ->assertOk()
+        ->assertInertia(fn ($inertia) => $inertia
+            ->component("muziekstukken/{$page}")
+            ->where('boughtForSuggestions', ['Bigband', 'Harmonie orkest'])
+        );
+})->with(['create', 'edit']);
+
 it('updates piece metadata', function () {
     $user = User::factory()->create();
     $piece = Piece::factory()->create(['title' => 'Old Title']);

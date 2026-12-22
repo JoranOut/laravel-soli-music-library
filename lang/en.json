@@ -236,5 +236,21 @@
     "Health check": "Health check",
     "Clean up": "Clean up",
     "An update is already in progress.": "An update is already in progress.",
-    "There is no newer release.": "There is no newer release."
+    "There is no newer release.": "There is no newer release.",
+    "General": "General",
+    "Creators": "Creators",
+    "Purchase": "Purchase",
+    "Enter an archive number": "Enter an archive number",
+    "Enter a title": "Enter a title",
+    "Enter a composer": "Enter a composer",
+    "Enter an arranger": "Enter an arranger",
+    "Enter a publisher": "Enter a publisher",
+    "Choose a music type": "Choose a music type",
+    "Enter a difficulty": "Enter a difficulty",
+    "Enter who it was bought for": "Enter who it was bought for",
+    "Enter an occasion": "Enter an occasion",
+    "Write any notes here": "Write any notes here",
+    "Classification": "Classification",
+    "Choose a genre": "Choose a genre",
+    ":count pieces": ":count pieces"
 }

@@ -43,7 +43,7 @@ export function FamilyPartsGrid({
     // Columns follow the grid's own width, so it also fits inside a dialog.
     return (
         <div className="@container">
-            <div className="grid gap-6 @lg:grid-cols-2 @3xl:grid-cols-3 @5xl:grid-cols-4">
+            <div className="gap-4 @lg:columns-2 @3xl:columns-3 @5xl:columns-4">
                 {families
                     .filter(
                         ({ types }) =>
@@ -51,8 +51,11 @@ export function FamilyPartsGrid({
                             types.some(({ parts: tp }) => tp.length > 0),
                     )
                     .map(({ familyName, types }) => (
-                        <div key={familyName} className="space-y-2">
-                            <h3 className="text-sm font-semibold">
+                        <div
+                            key={familyName}
+                            className="mb-4 break-inside-avoid space-y-2 rounded-lg border border-soli-line bg-soli-cream p-4"
+                        >
+                            <h3 className="border-b border-soli-sand pb-2 text-sm font-semibold text-soli-maroon">
                                 {familyName}
                             </h3>
                             <ul className="space-y-1">

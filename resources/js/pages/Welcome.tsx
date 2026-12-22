@@ -1,7 +1,8 @@
 import { Head } from '@inertiajs/react';
-import { Download, Eye, Pause, Play } from 'lucide-react';
-import { Heading } from '@/components/heading';
+import { Download, Eye, Music, Pause, Play } from 'lucide-react';
+import { AccentSection } from '@/components/accent-section';
 import { YouTubeIcon } from '@/components/icons/youtube';
+import { PageBanner } from '@/components/page-banner';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -42,14 +43,14 @@ function PieceTitle({ piece, part }: { piece: DashboardPiece; part: Part }) {
         return (
             <button
                 type="button"
-                className="cursor-pointer text-left hover:underline"
+                className="cursor-pointer text-left font-semibold text-soli-ink hover:text-soli-maroon hover:underline"
                 onClick={() => handleView(part.id)}
             >
                 {piece.title}
             </button>
         );
     }
-    return <span>{piece.title}</span>;
+    return <span className="font-semibold text-soli-ink">{piece.title}</span>;
 }
 
 function InstrumentLabel({ part }: { part: Part }) {
@@ -95,7 +96,7 @@ function PartActions({
     }
 
     return (
-        <div className="flex items-center gap-1">
+        <div className="flex items-center justify-end gap-1">
             <Button
                 variant="ghost"
                 size="icon"
@@ -156,7 +157,11 @@ export default function Welcome({ orchestraGroups }: Props) {
         <AppLayout breadcrumbs={[{ title: t('My Music'), href: '/' }]}>
             <Head title={t('My Music')} />
             <div className="space-y-10 p-4 md:p-6">
-                <Heading title={t('My Music')} />
+                <PageBanner
+                    eyebrow={t('Library')}
+                    title={t('My Music')}
+                    className="-mx-4 -mt-4 md:-mx-6 md:-mt-6"
+                />
 
                 {orchestraGroups.length === 0 ? (
                     <p className="text-sm text-muted-foreground">
@@ -164,21 +169,21 @@ export default function Welcome({ orchestraGroups }: Props) {
                     </p>
                 ) : (
                     orchestraGroups.map((group) => (
-                        <section key={group.orchestra.id} className="space-y-6">
-                            <div className="space-y-2">
-                                <h3 className="text-lg font-semibold tracking-tight">
-                                    {group.orchestra.name}
-                                </h3>
-                                <div className="flex flex-wrap gap-1">
-                                    {group.instruments.map((instrument) => (
-                                        <Badge
-                                            key={instrument.id}
-                                            variant="secondary"
-                                        >
-                                            {instrument.name}
-                                        </Badge>
-                                    ))}
-                                </div>
+                        <AccentSection
+                            key={group.orchestra.id}
+                            icon={Music}
+                            title={group.orchestra.name}
+                        >
+                            <div className="-mt-3 flex flex-wrap gap-1">
+                                {group.instruments.map((instrument) => (
+                                    <Badge
+                                        key={instrument.id}
+                                        variant="secondary"
+                                        className="bg-soli-sand/70 text-soli-ink"
+                                    >
+                                        {instrument.name}
+                                    </Badge>
+                                ))}
                             </div>
 
                             {group.pieces.length === 0 ? (
@@ -188,20 +193,20 @@ export default function Welcome({ orchestraGroups }: Props) {
                             ) : (
                                 <>
                                     {/* Desktop table */}
-                                    <div className="hidden rounded-lg border md:block">
-                                        <Table>
+                                    <div className="hidden overflow-hidden rounded-lg border border-soli-line md:block">
+                                        <Table className="table-fixed">
                                             <TableHeader>
                                                 <TableRow>
-                                                    <TableHead>
+                                                    <TableHead className="w-[40%]">
                                                         {t('Piece')}
                                                     </TableHead>
-                                                    <TableHead>
+                                                    <TableHead className="w-[25%]">
                                                         {t('Composer')}
                                                     </TableHead>
                                                     <TableHead>
                                                         {t('Instrument')}
                                                     </TableHead>
-                                                    <TableHead className="w-0" />
+                                                    <TableHead className="w-48" />
                                                 </TableRow>
                                             </TableHeader>
                                             <TableBody>
@@ -216,7 +221,7 @@ export default function Welcome({ orchestraGroups }: Props) {
                                                                     part={part}
                                                                 />
                                                             </TableCell>
-                                                            <TableCell>
+                                                            <TableCell className="text-muted-foreground">
                                                                 {piece.composer ?? (
                                                                     <span className="text-muted-foreground">
                                                                         —
@@ -259,7 +264,7 @@ export default function Welcome({ orchestraGroups }: Props) {
                                             piece.parts.map((part) => (
                                                 <div
                                                     key={part.id}
-                                                    className="rounded-lg border p-4"
+                                                    className="rounded-lg border border-l-4 border-soli-line border-l-soli-maroon/70 bg-soli-cream p-4"
                                                 >
                                                     <div className="flex items-start justify-between gap-2">
                                                         <div className="min-w-0 flex-1 space-y-1">
@@ -307,7 +312,7 @@ export default function Welcome({ orchestraGroups }: Props) {
                                     </div>
                                 </>
                             )}
-                        </section>
+                        </AccentSection>
                     ))
                 )}
             </div>

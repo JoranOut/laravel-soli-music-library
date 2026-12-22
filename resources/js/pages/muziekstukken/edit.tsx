@@ -1,8 +1,10 @@
 import { Head, router } from '@inertiajs/react';
 import {
+    CalendarRange,
     CircleAlert,
     Copy,
     Eye,
+    FileMusic,
     Music,
     Plus,
     Save,
@@ -11,7 +13,8 @@ import {
     Upload,
 } from 'lucide-react';
 import { useRef, useState, useMemo } from 'react';
-import { Heading } from '@/components/heading';
+import { AccentSection } from '@/components/accent-section';
+import { PageBanner } from '@/components/page-banner';
 import PartEditFields from '@/components/part-edit-fields';
 import type { PartUpload } from '@/components/prepare-uploads-dialog';
 import PrepareUploadsDialog from '@/components/prepare-uploads-dialog';
@@ -64,6 +67,7 @@ type Props = {
     arrangerSuggestions?: string[];
     publisherSuggestions?: string[];
     difficultySuggestions?: string[];
+    boughtForSuggestions?: string[];
     boughtForOccasionSuggestions?: string[];
 };
 
@@ -105,6 +109,7 @@ export default function Edit({
     arrangerSuggestions = [],
     publisherSuggestions = [],
     difficultySuggestions = [],
+    boughtForSuggestions = [],
     boughtForOccasionSuggestions = [],
 }: Props) {
     const { t } = useTranslation();
@@ -562,13 +567,15 @@ export default function Edit({
             <Head title={piece.title} />
             <div className="space-y-10 p-6">
                 {/* Page heading with save button */}
-                <div className="flex flex-wrap items-center justify-between gap-4">
-                    <Heading title={t('Edit piece')} />
+                <PageBanner
+                    eyebrow={t('Edit piece')}
+                    title={`${piece.archive_number ? piece.archive_number + ' — ' : ''}${piece.title}`}
+                >
                     <Button onClick={saveAll} disabled={saving}>
                         <Save />
                         {t('Save')}
                     </Button>
-                </div>
+                </PageBanner>
 
                 {/* Piece metadata */}
                 <section className="space-y-6">
@@ -584,6 +591,7 @@ export default function Edit({
                         arrangerSuggestions={arrangerSuggestions}
                         publisherSuggestions={publisherSuggestions}
                         difficultySuggestions={difficultySuggestions}
+                        boughtForSuggestions={boughtForSuggestions}
                         boughtForOccasionSuggestions={
                             boughtForOccasionSuggestions
                         }
@@ -635,9 +643,7 @@ export default function Edit({
 
                 {/* In use by — speelperiodes */}
                 {canEditSpeelperiodes && (
-                    <section className="space-y-6">
-                        <Heading title={t('In use by')} />
-
+                    <AccentSection icon={CalendarRange} title={t('In use by')}>
                         {speelperiodes.some((u) => isPast(u)) && (
                             <label className="flex items-center gap-2 text-sm">
                                 <Checkbox
@@ -651,7 +657,7 @@ export default function Edit({
                         )}
 
                         {speelperiodes.length > 0 && (
-                            <div className="rounded-lg border">
+                            <div className="overflow-hidden rounded-lg border border-soli-line">
                                 <Table>
                                     <TableHeader>
                                         <TableRow>
@@ -782,19 +788,18 @@ export default function Edit({
                             <Plus />
                             {t('Add play period')}
                         </Button>
-                    </section>
+                    </AccentSection>
                 )}
 
                 {/* Parts management */}
                 {canEditAllFields && (
-                    <section className="space-y-6">
-                        <Heading
-                            title={t('Parts')}
-                            description={t(
-                                'Manage sheet music parts for this piece',
-                            )}
-                        />
-
+                    <AccentSection
+                        icon={FileMusic}
+                        title={t('Parts')}
+                        description={t(
+                            'Manage sheet music parts for this piece',
+                        )}
+                    >
                         {alerts.length > 0 && (
                             <div className="space-y-2">
                                 {alerts.map((alert, i) => (
@@ -823,7 +828,7 @@ export default function Edit({
                                 {piece.parts.filter(
                                     (p) => p.original_filename !== null,
                                 ).length > 0 && (
-                                    <div className="rounded-lg border">
+                                    <div className="overflow-hidden rounded-lg border border-soli-line">
                                         <Table>
                                             <TableHeader>
                                                 <TableRow>
@@ -1070,7 +1075,7 @@ export default function Edit({
                                 onMatrixChange={handleMatrixChange}
                             />
                         )}
-                    </section>
+                    </AccentSection>
                 )}
 
                 {/* Bottom save button */}
