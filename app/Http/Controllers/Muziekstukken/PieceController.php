@@ -32,7 +32,8 @@ class PieceController extends Controller
         if ($search = $request->input('search')) {
             $query->where(function ($q) use ($search) {
                 $q->where('title', 'like', "%{$search}%")
-                    ->orWhere('composer', 'like', "%{$search}%");
+                    ->orWhere('composer', 'like', "%{$search}%")
+                    ->orWhere('archive_number', 'like', "%{$search}%");
             });
         }
 

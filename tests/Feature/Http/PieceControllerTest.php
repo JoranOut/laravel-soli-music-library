@@ -230,6 +230,21 @@ it('filters pieces by search term', function () {
         );
 });
 
+it('filters pieces by archive number', function () {
+    $user = User::factory()->create();
+    Piece::factory()->create(['title' => 'Marching Band', 'archive_number' => 'A-0042']);
+    Piece::factory()->create(['title' => 'Symphony No. 5', 'archive_number' => 'B-0107']);
+
+    $this->actingAsRoles($user, ['admin'])
+        ->withSession(['roles' => ['admin']])
+        ->get('/muziekstukken?search=0042')
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->has('pieces.data', 1)
+            ->where('pieces.data.0.title', 'Marching Band')
+        );
+});
+
 it('filters pieces by orchestra', function () {
     $user = User::factory()->create();
     $orchestra = Orchestra::factory()->create();
