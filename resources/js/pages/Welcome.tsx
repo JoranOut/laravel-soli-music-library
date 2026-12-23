@@ -178,8 +178,8 @@ export default function Welcome({ orchestraGroups }: Props) {
                                 {group.instruments.map((instrument) => (
                                     <Badge
                                         key={instrument.id}
-                                        variant="secondary"
-                                        className="bg-soli-sand/70 text-soli-ink"
+                                        variant="outline"
+                                        className="border-soli-line font-normal text-muted-foreground"
                                     >
                                         {instrument.name}
                                     </Badge>
