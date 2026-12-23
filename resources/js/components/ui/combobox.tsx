@@ -1,7 +1,7 @@
 import * as React from 'react';
 import { useRef, useState } from 'react';
 import * as Popover from '@radix-ui/react-popover';
-import { Check, ChevronDown } from 'lucide-react';
+import { Check, ChevronDown, PenLine, Search } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 type ComboboxOption = {
@@ -81,14 +81,23 @@ function Combobox({ options, value, onChange, placeholder, className, allowCusto
             <Popover.Trigger asChild>
                 <div
                     className={cn(
-                        'relative flex h-9 w-full items-center rounded-md border border-input bg-transparent text-sm shadow-xs transition-colors focus-within:ring-1 focus-within:ring-ring',
+                        'relative flex h-9 w-full items-center rounded-md border text-sm shadow-xs transition-colors focus-within:ring-1 focus-within:ring-ring',
+                        // Free text with suggestions looks like a text field, a pick-only list like a select.
+                        allowCustom
+                            ? 'border-input bg-background hover:border-soli-sand'
+                            : 'border-soli-sand bg-background font-medium hover:border-soli-gold',
                         className,
                     )}
                     onPointerDown={() => { pointerDownRef.current = true; }}
                 >
+                    {allowCustom ? (
+                        <PenLine className="pointer-events-none absolute left-2.5 size-4 text-soli-gold" />
+                    ) : (
+                        <Search className="pointer-events-none absolute left-2.5 size-4 text-soli-maroon/70" />
+                    )}
                     {!search && selectedLabel && (
                         <span className={cn(
-                            'pointer-events-none absolute inset-0 flex items-center px-3 pr-8',
+                            'pointer-events-none absolute inset-0 flex items-center pr-8 pl-8.5',
                             open ? 'text-muted-foreground' : 'text-foreground',
                         )}>
                             <span className="truncate">{selectedLabel}</span>
@@ -96,7 +105,7 @@ function Combobox({ options, value, onChange, placeholder, className, allowCusto
                     )}
                     <input
                         ref={inputRef}
-                        className="relative h-full w-full bg-transparent px-3 py-1 outline-none placeholder:text-muted-foreground"
+                        className="relative h-full w-full bg-transparent py-1 pr-3 pl-8.5 outline-none placeholder:font-normal placeholder:text-muted-foreground"
                         value={search}
                         onChange={handleInputChange}
                         onFocus={() => {

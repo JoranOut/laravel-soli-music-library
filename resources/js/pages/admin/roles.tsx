@@ -1,5 +1,5 @@
 import { Head, router } from '@inertiajs/react';
-import { Heading } from '@/components/heading';
+import { PageBanner } from '@/components/page-banner';
 import { Checkbox } from '@/components/ui/checkbox';
 import { useTranslation } from '@/hooks/use-translation';
 import AppLayout from '@/layouts/app-layout';
@@ -60,15 +60,16 @@ export default function Roles({ roles, permissions }: Props) {
         >
             <Head title={t('Roles & permissions')} />
             <div className="space-y-6 p-6">
-                <Heading
+                <PageBanner
+                    eyebrow={t('Admin')}
                     title={t('Permission matrix')}
                     description={t('Toggle permissions per role')}
                 />
 
-                <div className="overflow-x-auto rounded-lg border">
+                <div className="overflow-x-auto rounded-lg border border-soli-line">
                     <table className="w-full text-sm">
                         <thead>
-                            <tr className="border-b bg-muted/50">
+                            <tr className="border-b border-soli-sand bg-soli-paper">
                                 <th className="px-4 py-3 text-left font-medium">
                                     {t('Permission')}
                                 </th>
@@ -87,7 +88,7 @@ export default function Roles({ roles, permissions }: Props) {
                                 <>
                                     <tr
                                         key={`group-${group}`}
-                                        className="border-b bg-muted/25"
+                                        className="border-b border-soli-line bg-soli-cream"
                                     >
                                         <td
                                             colSpan={roles.length + 1}
@@ -99,7 +100,7 @@ export default function Roles({ roles, permissions }: Props) {
                                     {perms.map((perm) => (
                                         <tr
                                             key={perm.name}
-                                            className="border-b last:border-0"
+                                            className="border-b border-soli-line transition-colors last:border-0 hover:bg-soli-sand/40"
                                         >
                                             <td className="px-4 py-2.5 pl-8 text-muted-foreground">
                                                 {perm.label}

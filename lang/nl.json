@@ -240,5 +240,21 @@
     "Health check": "Health check",
     "Clean up": "Opruimen",
     "An update is already in progress.": "Er loopt al een update.",
-    "There is no newer release.": "Er is geen nieuwere release."
+    "There is no newer release.": "Er is geen nieuwere release.",
+    "General": "Algemeen",
+    "Creators": "Makers",
+    "Purchase": "Aanschaf",
+    "Enter an archive number": "Vul een archiefnummer in",
+    "Enter a title": "Vul een titel in",
+    "Enter a composer": "Vul een componist in",
+    "Enter an arranger": "Vul een arrangeur in",
+    "Enter a publisher": "Vul een uitgever in",
+    "Choose a music type": "Kies een muzieksoort",
+    "Enter a difficulty": "Vul een moeilijkheidsgraad in",
+    "Enter who it was bought for": "Vul in voor wie het is aangeschaft",
+    "Enter an occasion": "Vul een gelegenheid in",
+    "Write any notes here": "Vul hier opmerkingen in",
+    "Classification": "Indeling",
+    "Choose a genre": "Kies een genre",
+    ":count pieces": ":count muziekstukken"
 }

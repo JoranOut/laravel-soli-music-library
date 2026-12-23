@@ -42,7 +42,7 @@ function noHorizontalOverflow(string $root = 'main'): string
  */
 const RENDERED = <<<'JS'
     new Promise((resolve) => {
-        const check = () => document.querySelector('main h2')
+        const check = () => document.querySelector('main :is(h1, h2)')
             ? requestAnimationFrame(() => resolve(true))
             : requestAnimationFrame(check);
         check();

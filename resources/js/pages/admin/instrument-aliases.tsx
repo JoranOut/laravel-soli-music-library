@@ -1,7 +1,7 @@
 import { Head, router } from '@inertiajs/react';
 import { X } from 'lucide-react';
 import { Fragment, useState } from 'react';
-import { Heading } from '@/components/heading';
+import { PageBanner } from '@/components/page-banner';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -50,7 +50,7 @@ function AliasRow({ type }: { type: InstrumentType }) {
     }
 
     return (
-        <tr className="border-b last:border-0">
+        <tr className="border-b border-soli-line transition-colors last:border-0 hover:bg-soli-sand/40">
             <td className="px-4 py-2.5 pl-8 align-top">
                 <Badge variant="outline">{type.name}</Badge>
             </td>
@@ -124,7 +124,8 @@ export default function InstrumentAliases({ instrumentTypes }: Props) {
         >
             <Head title={t('Instrument aliases')} />
             <div className="space-y-6 p-6">
-                <Heading
+                <PageBanner
+                    eyebrow={t('Admin')}
                     title={t('Instrument aliases')}
                     description={t(
                         'Manage filename detection aliases per instrument type',
@@ -157,10 +158,10 @@ export default function InstrumentAliases({ instrumentTypes }: Props) {
                     </ul>
                 </div>
 
-                <div className="overflow-x-auto rounded-lg border">
+                <div className="overflow-x-auto rounded-lg border border-soli-line">
                     <table className="w-full text-sm">
                         <thead>
-                            <tr className="border-b bg-muted/50">
+                            <tr className="border-b border-soli-sand bg-soli-paper">
                                 <th className="px-4 py-3 text-left font-medium">
                                     {t('Instrument')}
                                 </th>
@@ -172,7 +173,7 @@ export default function InstrumentAliases({ instrumentTypes }: Props) {
                         <tbody>
                             {Object.entries(grouped).map(([family, types]) => (
                                 <Fragment key={family}>
-                                    <tr className="border-b bg-muted/25">
+                                    <tr className="border-b border-soli-line bg-soli-cream">
                                         <td
                                             colSpan={2}
                                             className="px-4 py-2 text-xs font-semibold tracking-wider text-muted-foreground uppercase"

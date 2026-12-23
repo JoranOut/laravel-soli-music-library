@@ -1,5 +1,5 @@
 import { Head, Link } from '@inertiajs/react';
-import { Heading } from '@/components/heading';
+import { PageBanner } from '@/components/page-banner';
 import { Button } from '@/components/ui/button';
 import {
     Table,
@@ -46,12 +46,13 @@ export default function DownloadLogs({ logs }: Props) {
         >
             <Head title={t('Download logs')} />
             <div className="space-y-6 p-6">
-                <Heading
+                <PageBanner
+                    eyebrow={t('Admin')}
                     title={t('Download logs')}
                     description={t('View download activity for all users.')}
                 />
 
-                <div className="overflow-x-auto rounded-lg border">
+                <div className="overflow-x-auto rounded-lg border border-soli-line">
                     <Table>
                         <TableHeader>
                             <TableRow>

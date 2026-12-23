@@ -9,7 +9,7 @@ import {
 } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useEffect, useRef, useState } from 'react';
-import { Heading } from '@/components/heading';
+import { PageBanner } from '@/components/page-banner';
 import { Button } from '@/components/ui/button';
 import {
     Table,
@@ -332,7 +332,8 @@ export default function Updates({
         >
             <Head title={t('Updates')} />
             <div className="space-y-6 p-6">
-                <Heading
+                <PageBanner
+                    eyebrow={t('Admin')}
                     title={t('Updates')}
                     description={t(
                         'Install a new release of this application.',
@@ -420,7 +421,7 @@ export default function Updates({
                 {update && <UpdateProgress update={update} t={t} />}
 
                 {history.length > 0 && (
-                    <div className="overflow-x-auto rounded-lg border">
+                    <div className="overflow-x-auto rounded-lg border border-soli-line">
                         <Table>
                             <TableHeader>
                                 <TableRow>

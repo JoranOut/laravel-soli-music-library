@@ -9,12 +9,13 @@ import {
     Pause,
     Play,
     Plus,
+    Search,
     X,
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { DateView } from '@/components/date-view';
-import { Heading } from '@/components/heading';
 import { YouTubeIcon } from '@/components/icons/youtube';
+import { PageBanner } from '@/components/page-banner';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -128,6 +129,10 @@ const SORT_COLUMNS: { column: SortColumn; label: string }[] = [
     { column: 'audio', label: 'Audio' },
 ];
 
+function Empty() {
+    return <span className="text-muted-foreground/40">—</span>;
+}
+
 function AudioButtons({ piece }: { piece: Piece }) {
     const { t } = useTranslation();
     const { isPlaying, isCurrentTrack, toggle } = useAudioPlayer();
@@ -201,7 +206,7 @@ function SortableHead({
             <button
                 type="button"
                 onClick={() => onSort(column)}
-                className="-mx-1 inline-flex items-center gap-1 rounded px-1 hover:text-foreground"
+                className={`-mx-1 inline-flex items-center gap-1 rounded px-1 whitespace-nowrap hover:text-soli-maroon ${active ? 'text-soli-maroon' : ''}`}
             >
                 {label}
                 <Icon
@@ -389,8 +394,10 @@ export default function Index({
         >
             <Head title={t('All Pieces')} />
             <div className="space-y-6 p-6">
-                <div className="flex flex-wrap items-center justify-between gap-4">
-                    <Heading title={t('All Pieces')} />
+                <PageBanner
+                    eyebrow={t(':count pieces', { count: pieces.total })}
+                    title={t('All Pieces')}
+                >
                     {canEdit && (
                         <Button asChild>
                             <Link href="/muziekstukken/create">
@@ -399,16 +406,20 @@ export default function Index({
                             </Link>
                         </Button>
                     )}
-                </div>
+                </PageBanner>
 
-                <div className="space-y-4">
+                <div className="space-y-4 rounded-lg border border-soli-line bg-soli-cream p-4">
                     <div className="flex flex-wrap items-end gap-4">
-                        <Input
-                            placeholder={t('Search...')}
-                            defaultValue={filters.search ?? ''}
-                            onChange={(e) => handleSearch(e.target.value)}
-                            className="w-full sm:max-w-sm"
-                        />
+                        <div className="relative w-full sm:max-w-sm">
+                            <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-soli-maroon/70" />
+                            <Input
+                                placeholder={t('Search...')}
+                                aria-label={t('Search...')}
+                                defaultValue={filters.search ?? ''}
+                                onChange={(e) => handleSearch(e.target.value)}
+                                className="pl-9"
+                            />
+                        </div>
                         <div className="w-full space-y-1 sm:w-auto">
                             <Label>{t('In use by')}</Label>
                             <Select
@@ -743,7 +754,7 @@ export default function Index({
 
                 <ul data-testid="piece-cards" className="space-y-2 md:hidden">
                     {pieces.data.length === 0 && (
-                        <li className="rounded-lg border p-4 text-center text-sm text-muted-foreground">
+                        <li className="rounded-lg border border-soli-line p-4 text-center text-sm text-muted-foreground">
                             {Object.values(filters).some(Boolean)
                                 ? t('No pieces found with the applied filters.')
                                 : t('No pieces found.')}
@@ -752,12 +763,12 @@ export default function Index({
                     {pieces.data.map((piece) => (
                         <li
                             key={piece.id}
-                            className="flex items-start gap-2 rounded-lg border p-3"
+                            className="flex items-start gap-2 rounded-lg border border-l-4 border-soli-line border-l-soli-maroon/70 bg-soli-cream p-3"
                         >
                             <div className="min-w-0 flex-1 space-y-1">
                                 <Link
                                     href={`/muziekstukken/${piece.id}`}
-                                    className="block font-medium hover:underline"
+                                    className="block font-semibold text-soli-ink hover:text-soli-maroon hover:underline"
                                 >
                                     {piece.title}
                                 </Link>
@@ -768,13 +779,13 @@ export default function Index({
                                             `${t('arr.')} ${piece.arranger}`,
                                     ]
                                         .filter(Boolean)
-                                        .join(' · ') || '-'}
+                                        .join(' · ') || <Empty />}
                                 </p>
                                 {(piece.archive_number != null ||
                                     piece.orchestras.length > 0) && (
                                     <div className="flex flex-wrap items-center gap-1 text-xs text-muted-foreground">
                                         {piece.archive_number != null && (
-                                            <span className="mr-1 tabular-nums">
+                                            <span className="mr-1 rounded bg-soli-sand/70 px-1.5 py-0.5 font-semibold text-soli-maroon tabular-nums">
                                                 #{piece.archive_number}
                                             </span>
                                         )}
@@ -782,6 +793,7 @@ export default function Index({
                                             <Badge
                                                 key={o.id}
                                                 variant="secondary"
+                                                className="bg-soli-maroon/10 text-soli-maroon"
                                             >
                                                 {o.abbreviation || o.name}
                                             </Badge>
@@ -798,10 +810,10 @@ export default function Index({
 
                 <div
                     data-testid="piece-table"
-                    className="hidden rounded-lg border md:block"
+                    className="hidden overflow-hidden rounded-lg border border-soli-line md:block"
                 >
                     <Table>
-                        <TableHeader>
+                        <TableHeader className="[&_th]:h-11 [&_th]:text-xs [&_th]:font-semibold [&_th]:tracking-wide [&_th]:text-soli-ink [&_th]:uppercase [&_th_button]:uppercase">
                             <TableRow>
                                 <SortableHead
                                     column="archive_number"
@@ -861,7 +873,7 @@ export default function Index({
                                 />
                             </TableRow>
                         </TableHeader>
-                        <TableBody>
+                        <TableBody className="[&_td]:py-2.5">
                             {pieces.data.length === 0 && (
                                 <TableRow>
                                     <TableCell
@@ -879,48 +891,47 @@ export default function Index({
                             {pieces.data.map((piece) => (
                                 <TableRow key={piece.id}>
                                     <TableCell>
-                                        {piece.archive_number ?? '-'}
+                                        {piece.archive_number != null ? (
+                                            <span className="rounded bg-soli-sand/70 px-1.5 py-0.5 text-xs font-semibold text-soli-maroon tabular-nums">
+                                                {piece.archive_number}
+                                            </span>
+                                        ) : (
+                                            <Empty />
+                                        )}
                                     </TableCell>
-                                    <TableCell className="font-medium">
+                                    <TableCell className="min-w-56 font-semibold">
                                         <Link
                                             href={`/muziekstukken/${piece.id}`}
-                                            className="hover:underline"
+                                            className="text-soli-ink hover:text-soli-maroon hover:underline"
                                         >
                                             {piece.title}
                                         </Link>
                                     </TableCell>
-                                    <TableCell>
-                                        {piece.composer ?? '-'}
+                                    <TableCell className="min-w-36">
+                                        {piece.composer ?? <Empty />}
+                                    </TableCell>
+                                    <TableCell className="min-w-36 text-muted-foreground">
+                                        {piece.arranger ?? <Empty />}
+                                    </TableCell>
+                                    <TableCell className="text-muted-foreground">
+                                        {piece.publisher ?? <Empty />}
                                     </TableCell>
                                     <TableCell>
-                                        {piece.arranger ?? '-'}
-                                    </TableCell>
-                                    <TableCell>
-                                        {piece.publisher ?? '-'}
-                                    </TableCell>
-                                    <TableCell>
-                                        {piece.music_type ?? '-'}
+                                        {piece.music_type ?? <Empty />}
                                     </TableCell>
                                     <TableCell>
                                         {piece.genre?.length ? (
-                                            <div className="flex flex-wrap gap-1">
-                                                {piece.genre.map((g) => (
-                                                    <Badge
-                                                        key={g}
-                                                        variant="outline"
-                                                    >
-                                                        {g}
-                                                    </Badge>
-                                                ))}
-                                            </div>
+                                            <span className="text-xs text-muted-foreground">
+                                                {piece.genre.join(', ')}
+                                            </span>
                                         ) : (
-                                            '-'
+                                            <Empty />
                                         )}
                                     </TableCell>
                                     <TableCell>
-                                        {piece.difficulty ?? '-'}
+                                        {piece.difficulty ?? <Empty />}
                                     </TableCell>
-                                    <TableCell>
+                                    <TableCell className="whitespace-nowrap text-muted-foreground tabular-nums">
                                         <DateView value={piece.buy_date} />
                                     </TableCell>
                                     <TableCell>
@@ -929,6 +940,7 @@ export default function Index({
                                                 <Badge
                                                     key={o.id}
                                                     variant="secondary"
+                                                    className="bg-soli-maroon/10 text-soli-maroon"
                                                 >
                                                     {o.abbreviation || o.name}
                                                 </Badge>

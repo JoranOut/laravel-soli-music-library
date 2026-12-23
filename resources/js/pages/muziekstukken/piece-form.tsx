@@ -1,7 +1,9 @@
 import { useForm, usePage } from '@inertiajs/react';
+import { Headphones } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { forwardRef, useEffect, useImperativeHandle } from 'react';
-import { Heading } from '@/components/heading';
+import { AccentSection } from '@/components/accent-section';
+import { YouTubeIcon } from '@/components/icons/youtube';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -49,12 +51,58 @@ type Props = {
     arrangerSuggestions?: string[];
     publisherSuggestions?: string[];
     difficultySuggestions?: string[];
+    boughtForSuggestions?: string[];
     boughtForOccasionSuggestions?: string[];
     defaultArchiveNumber?: string;
     onDirtyChange?: (dirty: boolean) => void;
     onStatusChange?: (status: string) => void;
     renderAudioMp3?: ReactNode;
 };
+
+function toOptions(values: string[]) {
+    return values.map((v) => ({ value: v, label: v }));
+}
+
+function FieldGroup({
+    title,
+    children,
+}: {
+    title: string;
+    children: ReactNode;
+}) {
+    return (
+        <fieldset className="border-t border-soli-sand p-4 first:border-t-0 sm:p-5">
+            <legend className="sr-only">{title}</legend>
+            <p
+                aria-hidden
+                className="mb-3 text-xs font-semibold tracking-widest text-soli-maroon uppercase"
+            >
+                {title}
+            </p>
+            {children}
+        </fieldset>
+    );
+}
+
+function FormField({
+    id,
+    label,
+    error,
+    children,
+}: {
+    id: string;
+    label: string;
+    error?: string;
+    children: ReactNode;
+}) {
+    return (
+        <div className="space-y-1.5">
+            <Label htmlFor={id}>{label}</Label>
+            {children}
+            {error && <p className="text-sm text-destructive">{error}</p>}
+        </div>
+    );
+}
 
 const PieceForm = forwardRef<PieceFormHandle, Props>(function PieceForm(
     {
@@ -70,6 +118,7 @@ const PieceForm = forwardRef<PieceFormHandle, Props>(function PieceForm(
         arrangerSuggestions = [],
         publisherSuggestions = [],
         difficultySuggestions = [],
+        boughtForSuggestions = [],
         boughtForOccasionSuggestions = [],
         defaultArchiveNumber,
         onDirtyChange,
@@ -144,309 +193,321 @@ const PieceForm = forwardRef<PieceFormHandle, Props>(function PieceForm(
     const showSubmitButton = !!action;
 
     return (
-        <form onSubmit={handleSubmit} className="space-y-6">
+        <form onSubmit={handleSubmit} className="space-y-4">
             {canEditAllFields ? (
                 <>
-                    <div className="grid gap-4 sm:grid-cols-2 md:grid-cols-3">
-                        <div className="space-y-2">
-                            <Label htmlFor="status">{t('Status')}</Label>
-                            <Select
-                                id="status"
-                                value={data.status}
-                                onChange={(e) => {
-                                    setData('status', e.target.value);
-                                    onStatusChange?.(e.target.value);
-                                }}
-                            >
-                                <option value="besteld">{t('Besteld')}</option>
-                                <option value="analoog">{t('Analoog')}</option>
-                                <option value="digitaal">
-                                    {t('Digitaal')}
-                                </option>
-                            </Select>
-                            {pageErrors.status && (
-                                <p className="text-sm text-destructive">
-                                    {pageErrors.status}
-                                </p>
-                            )}
-                        </div>
-
-                        <div className="space-y-2">
-                            <Label htmlFor="title">{t('Title')} *</Label>
-                            <Input
-                                id="title"
-                                value={data.title}
-                                onChange={(e) =>
-                                    setData('title', e.target.value)
-                                }
-                                required
-                            />
-                            {pageErrors.title && (
-                                <p className="text-sm text-destructive">
-                                    {pageErrors.title}
-                                </p>
-                            )}
-                        </div>
-
-                        <div className="space-y-2">
-                            <Label htmlFor="composer">{t('Composer')}</Label>
-                            <Combobox
-                                options={composerSuggestions.map((s) => ({
-                                    value: s,
-                                    label: s,
-                                }))}
-                                value={data.composer}
-                                onChange={(v) => setData('composer', v)}
-                                placeholder={t('Composer')}
-                                allowCustom
-                            />
-                            {pageErrors.composer && (
-                                <p className="text-sm text-destructive">
-                                    {pageErrors.composer}
-                                </p>
-                            )}
-                        </div>
-
-                        <div className="space-y-2">
-                            <Label htmlFor="arranger">{t('Arranger')}</Label>
-                            <Combobox
-                                options={arrangerSuggestions.map((s) => ({
-                                    value: s,
-                                    label: s,
-                                }))}
-                                value={data.arranger}
-                                onChange={(v) => setData('arranger', v)}
-                                placeholder={t('Arranger')}
-                                allowCustom
-                            />
-                            {pageErrors.arranger && (
-                                <p className="text-sm text-destructive">
-                                    {pageErrors.arranger}
-                                </p>
-                            )}
-                        </div>
-
-                        <div className="space-y-2">
-                            <Label htmlFor="publisher">{t('Publisher')}</Label>
-                            <Combobox
-                                options={publisherSuggestions.map((s) => ({
-                                    value: s,
-                                    label: s,
-                                }))}
-                                value={data.publisher}
-                                onChange={(v) => setData('publisher', v)}
-                                placeholder={t('Publisher')}
-                                allowCustom
-                            />
-                            {pageErrors.publisher && (
-                                <p className="text-sm text-destructive">
-                                    {pageErrors.publisher}
-                                </p>
-                            )}
-                        </div>
-
-                        <div className="space-y-2">
-                            <Label htmlFor="difficulty">
-                                {t('Difficulty')}
-                            </Label>
-                            <Combobox
-                                options={difficultySuggestions.map((s) => ({
-                                    value: s,
-                                    label: s,
-                                }))}
-                                value={data.difficulty}
-                                onChange={(v) => setData('difficulty', v)}
-                                placeholder={t('Difficulty')}
-                                allowCustom
-                            />
-                            {pageErrors.difficulty && (
-                                <p className="text-sm text-destructive">
-                                    {pageErrors.difficulty}
-                                </p>
-                            )}
-                        </div>
-
-                        <div className="space-y-2">
-                            <Label htmlFor="music_type">
-                                {t('Music type')}
-                            </Label>
-                            <Combobox
-                                options={musicTypeSuggestions.map((s) => ({
-                                    value: s,
-                                    label: s,
-                                }))}
-                                value={data.music_type}
-                                onChange={(v) => setData('music_type', v)}
-                                placeholder={t('Music type')}
-                            />
-                            {pageErrors.music_type && (
-                                <p className="text-sm text-destructive">
-                                    {pageErrors.music_type}
-                                </p>
-                            )}
-                        </div>
-
-                        <div className="space-y-2">
-                            <Label htmlFor="bought_for">
-                                {t('Bought for')}
-                            </Label>
-                            <Input
-                                id="bought_for"
-                                value={data.bought_for}
-                                onChange={(e) =>
-                                    setData('bought_for', e.target.value)
-                                }
-                            />
-                            {pageErrors.bought_for && (
-                                <p className="text-sm text-destructive">
-                                    {pageErrors.bought_for}
-                                </p>
-                            )}
-                        </div>
-
-                        <div className="space-y-2">
-                            <Label htmlFor="bought_for_occasion">
-                                {t('Bought for occasion')}
-                            </Label>
-                            <Combobox
-                                options={boughtForOccasionSuggestions.map(
-                                    (s) => ({
-                                        value: s,
-                                        label: s,
-                                    }),
-                                )}
-                                value={data.bought_for_occasion}
-                                onChange={(v) =>
-                                    setData('bought_for_occasion', v)
-                                }
-                                placeholder={t('Bought for occasion')}
-                                allowCustom
-                            />
-                            {pageErrors.bought_for_occasion && (
-                                <p className="text-sm text-destructive">
-                                    {pageErrors.bought_for_occasion}
-                                </p>
-                            )}
-                        </div>
-
-                        <div className="space-y-2">
-                            <Label htmlFor="buy_date">{t('Buy date')}</Label>
-                            <Input
-                                id="buy_date"
-                                type="date"
-                                value={data.buy_date}
-                                onChange={(e) =>
-                                    setData('buy_date', e.target.value)
-                                }
-                            />
-                            {pageErrors.buy_date && (
-                                <p className="text-sm text-destructive">
-                                    {pageErrors.buy_date}
-                                </p>
-                            )}
-                        </div>
-
-                        <div className="space-y-2">
-                            <Label htmlFor="archive_number">
-                                {t('Archive number')}
-                            </Label>
-                            <Input
-                                id="archive_number"
-                                value={data.archive_number}
-                                onChange={(e) =>
-                                    setData('archive_number', e.target.value)
-                                }
-                            />
-                            {pageErrors.archive_number && (
-                                <p className="text-sm text-destructive">
-                                    {pageErrors.archive_number}
-                                </p>
-                            )}
-                        </div>
-                    </div>
-
-                    <div className="space-y-2">
-                        <Label htmlFor="notes">{t('Notes')}</Label>
-                        <Textarea
-                            id="notes"
-                            value={data.notes}
-                            onChange={(e) => setData('notes', e.target.value)}
-                            rows={3}
-                        />
-                        {pageErrors.notes && (
-                            <p className="text-sm text-destructive">
-                                {pageErrors.notes}
-                            </p>
-                        )}
-                    </div>
-
-                    <div className="space-y-2">
-                        <Label>{t('Genre')}</Label>
-                        {data.genre.length > 0 && (
-                            <div className="flex flex-wrap gap-1">
-                                {data.genre.map((g) => (
-                                    <Badge
-                                        key={g}
-                                        variant="secondary"
-                                        className="cursor-pointer"
-                                        onClick={() => toggleGenre(g)}
+                    <div className="rounded-lg border border-soli-line bg-soli-cream">
+                        <FieldGroup title={t('General')}>
+                            <div className="grid gap-4 sm:grid-cols-[10rem_1fr_12rem]">
+                                <FormField
+                                    id="archive_number"
+                                    label={t('Archive number')}
+                                    error={pageErrors.archive_number}
+                                >
+                                    <Input
+                                        id="archive_number"
+                                        value={data.archive_number}
+                                        onChange={(e) =>
+                                            setData(
+                                                'archive_number',
+                                                e.target.value,
+                                            )
+                                        }
+                                        placeholder={t(
+                                            'Enter an archive number',
+                                        )}
+                                    />
+                                </FormField>
+                                <FormField
+                                    id="title"
+                                    label={`${t('Title')} *`}
+                                    error={pageErrors.title}
+                                >
+                                    <Input
+                                        id="title"
+                                        value={data.title}
+                                        onChange={(e) =>
+                                            setData('title', e.target.value)
+                                        }
+                                        placeholder={t('Enter a title')}
+                                        required
+                                    />
+                                </FormField>
+                                <FormField
+                                    id="status"
+                                    label={t('Status')}
+                                    error={pageErrors.status}
+                                >
+                                    <Select
+                                        id="status"
+                                        value={data.status}
+                                        onChange={(e) => {
+                                            setData('status', e.target.value);
+                                            onStatusChange?.(e.target.value);
+                                        }}
                                     >
-                                        {g} &times;
-                                    </Badge>
-                                ))}
+                                        <option value="besteld">
+                                            {t('Besteld')}
+                                        </option>
+                                        <option value="analoog">
+                                            {t('Analoog')}
+                                        </option>
+                                        <option value="digitaal">
+                                            {t('Digitaal')}
+                                        </option>
+                                    </Select>
+                                </FormField>
                             </div>
-                        )}
-                        <Combobox
-                            options={allGenreOptions
-                                .filter((g) => !data.genre.includes(g))
-                                .map((g) => ({ value: g, label: g }))}
-                            value=""
-                            onChange={(v) => {
-                                const trimmed = v.trim();
-                                if (trimmed && !data.genre.includes(trimmed)) {
-                                    setData('genre', [...data.genre, trimmed]);
+                        </FieldGroup>
+
+                        <FieldGroup title={t('Creators')}>
+                            <div className="grid gap-4 sm:grid-cols-2 md:grid-cols-3">
+                                <FormField
+                                    id="composer"
+                                    label={t('Composer')}
+                                    error={pageErrors.composer}
+                                >
+                                    <Combobox
+                                        options={toOptions(composerSuggestions)}
+                                        value={data.composer}
+                                        onChange={(v) => setData('composer', v)}
+                                        placeholder={t('Enter a composer')}
+                                        allowCustom
+                                    />
+                                </FormField>
+                                <FormField
+                                    id="arranger"
+                                    label={t('Arranger')}
+                                    error={pageErrors.arranger}
+                                >
+                                    <Combobox
+                                        options={toOptions(arrangerSuggestions)}
+                                        value={data.arranger}
+                                        onChange={(v) => setData('arranger', v)}
+                                        placeholder={t('Enter an arranger')}
+                                        allowCustom
+                                    />
+                                </FormField>
+                                <FormField
+                                    id="publisher"
+                                    label={t('Publisher')}
+                                    error={pageErrors.publisher}
+                                >
+                                    <Combobox
+                                        options={toOptions(
+                                            publisherSuggestions,
+                                        )}
+                                        value={data.publisher}
+                                        onChange={(v) =>
+                                            setData('publisher', v)
+                                        }
+                                        placeholder={t('Enter a publisher')}
+                                        allowCustom
+                                    />
+                                </FormField>
+                            </div>
+                        </FieldGroup>
+
+                        <FieldGroup title={t('Classification')}>
+                            <div className="grid gap-4 sm:grid-cols-2">
+                                <FormField
+                                    id="music_type"
+                                    label={t('Music type')}
+                                    error={pageErrors.music_type}
+                                >
+                                    <Combobox
+                                        options={toOptions(
+                                            musicTypeSuggestions,
+                                        )}
+                                        value={data.music_type}
+                                        onChange={(v) =>
+                                            setData('music_type', v)
+                                        }
+                                        placeholder={t('Choose a music type')}
+                                    />
+                                </FormField>
+                                <FormField
+                                    id="difficulty"
+                                    label={t('Difficulty')}
+                                    error={pageErrors.difficulty}
+                                >
+                                    <Combobox
+                                        options={toOptions(
+                                            difficultySuggestions,
+                                        )}
+                                        value={data.difficulty}
+                                        onChange={(v) =>
+                                            setData('difficulty', v)
+                                        }
+                                        placeholder={t('Enter a difficulty')}
+                                        allowCustom
+                                    />
+                                </FormField>
+                            </div>
+                        </FieldGroup>
+
+                        <FieldGroup title={t('Purchase')}>
+                            <div className="grid gap-4 sm:grid-cols-2 md:grid-cols-[1fr_1fr_12rem]">
+                                <FormField
+                                    id="bought_for"
+                                    label={t('Bought for')}
+                                    error={pageErrors.bought_for}
+                                >
+                                    <Combobox
+                                        options={toOptions(
+                                            boughtForSuggestions,
+                                        )}
+                                        value={data.bought_for}
+                                        onChange={(v) =>
+                                            setData('bought_for', v)
+                                        }
+                                        placeholder={t(
+                                            'Enter who it was bought for',
+                                        )}
+                                        allowCustom
+                                    />
+                                </FormField>
+                                <FormField
+                                    id="bought_for_occasion"
+                                    label={t('Bought for occasion')}
+                                    error={pageErrors.bought_for_occasion}
+                                >
+                                    <Combobox
+                                        options={toOptions(
+                                            boughtForOccasionSuggestions,
+                                        )}
+                                        value={data.bought_for_occasion}
+                                        onChange={(v) =>
+                                            setData('bought_for_occasion', v)
+                                        }
+                                        placeholder={t('Enter an occasion')}
+                                        allowCustom
+                                    />
+                                </FormField>
+                                <FormField
+                                    id="buy_date"
+                                    label={t('Buy date')}
+                                    error={pageErrors.buy_date}
+                                >
+                                    <Input
+                                        id="buy_date"
+                                        type="date"
+                                        value={data.buy_date}
+                                        onChange={(e) =>
+                                            setData('buy_date', e.target.value)
+                                        }
+                                    />
+                                </FormField>
+                            </div>
+                        </FieldGroup>
+
+                        <FieldGroup title={t('Genre')}>
+                            <div className="space-y-2">
+                                {data.genre.length > 0 && (
+                                    <div className="flex flex-wrap gap-1">
+                                        {data.genre.map((g) => (
+                                            <Badge
+                                                key={g}
+                                                variant="secondary"
+                                                className="cursor-pointer bg-soli-sand text-soli-ink hover:bg-soli-sand/70"
+                                                onClick={() => toggleGenre(g)}
+                                            >
+                                                {g} &times;
+                                            </Badge>
+                                        ))}
+                                    </div>
+                                )}
+                                <Combobox
+                                    options={allGenreOptions
+                                        .filter((g) => !data.genre.includes(g))
+                                        .map((g) => ({ value: g, label: g }))}
+                                    value=""
+                                    onChange={(v) => {
+                                        const trimmed = v.trim();
+                                        if (
+                                            trimmed &&
+                                            !data.genre.includes(trimmed)
+                                        ) {
+                                            setData('genre', [
+                                                ...data.genre,
+                                                trimmed,
+                                            ]);
+                                        }
+                                    }}
+                                    placeholder={t('Choose a genre')}
+                                />
+                                {pageErrors.genre && (
+                                    <p className="text-sm text-destructive">
+                                        {pageErrors.genre}
+                                    </p>
+                                )}
+                            </div>
+                        </FieldGroup>
+
+                        <FieldGroup title={t('Notes')}>
+                            <Textarea
+                                id="notes"
+                                aria-label={t('Notes')}
+                                value={data.notes}
+                                onChange={(e) =>
+                                    setData('notes', e.target.value)
                                 }
-                            }}
-                            placeholder={t('Add genre...')}
-                        />
-                        {pageErrors.genre && (
-                            <p className="text-sm text-destructive">
-                                {pageErrors.genre}
-                            </p>
-                        )}
-                    </div>
-
-                    <Heading title={t('Audio')} />
-
-                    <div className="space-y-2">
-                        <Label>YouTube</Label>
-                        <Input
-                            value={data.audio_youtube_url}
-                            onChange={(e) =>
-                                setData('audio_youtube_url', e.target.value)
-                            }
-                            placeholder="https://www.youtube.com/watch?v=..."
-                        />
-                        {pageErrors.audio_youtube_url && (
-                            <p className="text-sm text-destructive">
-                                {pageErrors.audio_youtube_url}
-                            </p>
-                        )}
-                    </div>
-
-                    {piece && renderAudioMp3 && (
-                        <div className="space-y-2">
-                            <Label>MP3</Label>
-                            {renderAudioMp3}
-                        </div>
-                    )}
-                    {!piece && (
-                        <p className="text-sm text-muted-foreground">
-                            {t(
-                                'MP3 audio and parts can be added after saving.',
+                                placeholder={t('Write any notes here')}
+                                rows={3}
+                            />
+                            {pageErrors.notes && (
+                                <p className="mt-2 text-sm text-destructive">
+                                    {pageErrors.notes}
+                                </p>
                             )}
-                        </p>
-                    )}
+                        </FieldGroup>
+                    </div>
+                    <div className="pt-6">
+                        <AccentSection icon={Headphones} title={t('Audio')}>
+                            <div className="space-y-2">
+                                <Label htmlFor="audio_youtube_url">
+                                    YouTube
+                                </Label>
+                                <div className="relative">
+                                    <YouTubeIcon
+                                        aria-hidden
+                                        className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-soli-maroon/70"
+                                    />
+                                    <Input
+                                        id="audio_youtube_url"
+                                        value={data.audio_youtube_url}
+                                        onChange={(e) =>
+                                            setData(
+                                                'audio_youtube_url',
+                                                e.target.value,
+                                            )
+                                        }
+                                        placeholder="https://www.youtube.com/watch?v=..."
+                                        className="pl-9"
+                                    />
+                                </div>
+                                {pageErrors.audio_youtube_url && (
+                                    <p className="text-sm text-destructive">
+                                        {pageErrors.audio_youtube_url}
+                                    </p>
+                                )}
+                            </div>
+
+                            {piece && renderAudioMp3 && (
+                                <div className="space-y-2">
+                                    <Label>MP3</Label>
+                                    {renderAudioMp3}
+                                </div>
+                            )}
+                            {!piece && (
+                                <p className="text-sm text-muted-foreground">
+                                    {t(
+                                        'MP3 audio and parts can be added after saving.',
+                                    )}
+                                </p>
+                            )}
+                        </AccentSection>
+                    </div>
                 </>
             ) : (
                 <div className="grid gap-4 sm:grid-cols-2">

@@ -1,7 +1,7 @@
 import { Head, router } from '@inertiajs/react';
 import { Check, Pencil, Plus, Trash2, X } from 'lucide-react';
 import { useState } from 'react';
-import { Heading } from '@/components/heading';
+import { PageBanner } from '@/components/page-banner';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -112,14 +112,15 @@ export default function MusicTypes({ musicTypes }: Props) {
         >
             <Head title={t('Music types')} />
             <div className="space-y-6 p-6">
-                <Heading
+                <PageBanner
+                    eyebrow={t('Admin')}
                     title={t('Music types')}
                     description={t(
                         'Manage the available music types for music pieces.',
                     )}
                 />
 
-                <div className="overflow-x-auto rounded-lg border">
+                <div className="overflow-x-auto rounded-lg border border-soli-line">
                     <Table>
                         <TableHeader>
                             <TableRow>

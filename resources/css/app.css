@@ -60,6 +60,15 @@
     --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
     --color-sidebar-border: var(--sidebar-border);
     --color-sidebar-ring: var(--sidebar-ring);
+
+    --color-soli-maroon: var(--soli-maroon);
+    --color-soli-maroon-dark: var(--soli-maroon-dark);
+    --color-soli-gold: var(--soli-gold);
+    --color-soli-ink: var(--soli-ink);
+    --color-soli-cream: var(--soli-cream);
+    --color-soli-paper: var(--soli-paper);
+    --color-soli-sand: var(--soli-sand);
+    --color-soli-line: var(--soli-line);
 }
 
 :root {
@@ -69,7 +78,7 @@
     --card-foreground: oklch(0.145 0 0);
     --popover: oklch(1 0 0);
     --popover-foreground: oklch(0.145 0 0);
-    --primary: oklch(0.205 0 0);
+    --primary: #7a1f2b;
     --primary-foreground: oklch(0.985 0 0);
     --secondary: oklch(0.97 0 0);
     --secondary-foreground: oklch(0.205 0 0);
@@ -81,24 +90,43 @@
     --destructive-foreground: oklch(0.577 0.245 27.325);
     --border: oklch(0.922 0 0);
     --input: oklch(0.922 0 0);
-    --ring: oklch(0.87 0 0);
+    --ring: #c9a24a;
     --chart-1: oklch(0.646 0.222 41.116);
     --chart-2: oklch(0.6 0.118 184.704);
     --chart-3: oklch(0.398 0.07 227.392);
     --chart-4: oklch(0.828 0.189 84.429);
     --chart-5: oklch(0.769 0.188 70.08);
     --radius: 0.625rem;
-    --sidebar: oklch(0.985 0 0);
-    --sidebar-foreground: oklch(0.145 0 0);
-    --sidebar-primary: oklch(0.205 0 0);
-    --sidebar-primary-foreground: oklch(0.985 0 0);
-    --sidebar-accent: oklch(0.97 0 0);
-    --sidebar-accent-foreground: oklch(0.205 0 0);
-    --sidebar-border: oklch(0.922 0 0);
-    --sidebar-ring: oklch(0.87 0 0);
+    --sidebar: #f7f2ea;
+    --sidebar-foreground: #1a1a2e;
+    --sidebar-primary: #7a1f2b;
+    --sidebar-primary-foreground: #faf6ee;
+    --sidebar-accent: #ede3d1;
+    --sidebar-accent-foreground: #7a1f2b;
+    --sidebar-border: #e6e2da;
+    --sidebar-ring: #c9a24a;
+
+    /* Palette of wp-soli-gutenberg-theme (theme.json) */
+    --soli-maroon: #7a1f2b;
+    --soli-maroon-dark: #5a1620;
+    --soli-gold: #c9a24a;
+    --soli-ink: #1a1a2e;
+    --soli-cream: #faf6ee;
+    --soli-paper: #f5efe6;
+    --soli-sand: #e8dcc6;
+    --soli-line: #e6e2da;
 }
 
 .dark {
+    --soli-maroon: #7a1f2b;
+    --soli-maroon-dark: #5a1620;
+    --soli-gold: #c9a24a;
+    --soli-ink: #f5efe6;
+    --soli-cream: oklch(0.2 0.01 60);
+    --soli-paper: oklch(0.23 0.012 60);
+    --soli-sand: oklch(0.32 0.02 70);
+    --soli-line: oklch(0.3 0.01 60);
+
     --background: oklch(0.145 0 0);
     --foreground: oklch(0.985 0 0);
     --card: oklch(0.145 0 0);
