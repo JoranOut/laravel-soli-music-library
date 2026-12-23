@@ -171,6 +171,16 @@ function AudioButtons({ piece }: { piece: Piece }) {
                     <span className="sr-only">{t('Play')}</span>
                 </Button>
             )}
+            {(piece.audio_count ?? 0) > 1 && (
+                <span
+                    className="-ml-1.5 text-sm text-muted-foreground"
+                    title={t(':count recordings', {
+                        count: piece.audio_count!,
+                    })}
+                >
+                    +
+                </span>
+            )}
         </>
     );
 }

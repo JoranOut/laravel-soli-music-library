@@ -252,5 +252,9 @@
     "Write any notes here": "Write any notes here",
     "Classification": "Classification",
     "Choose a genre": "Choose a genre",
-    ":count pieces": ":count pieces"
+    ":count pieces": ":count pieces",
+    "Concert recording": "Concert recording",
+    ":count recordings": ":count recordings",
+    "Choose a recording": "Choose a recording",
+    "Audio file": "Audio file"
 }

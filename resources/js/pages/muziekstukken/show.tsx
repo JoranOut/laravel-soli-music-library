@@ -48,10 +48,20 @@ import type {
     Piece,
 } from '@/types/muziekstukken';
 
+type Recording = {
+    id: number;
+    title: string;
+    recorded_on: string | null;
+    occasion: string | null;
+    orchestra: string | null;
+    url: string;
+};
+
 type Props = {
     piece: Piece;
     parts: Part[];
     audioUrl: string | null;
+    recordings: Recording[];
     instrumentTypes: InstrumentType[];
     orchestras: Orchestra[];
     canEdit: boolean;
@@ -189,6 +199,7 @@ export default function Show({
     piece,
     parts,
     audioUrl,
+    recordings,
     instrumentTypes,
     orchestras,
     canEdit,
@@ -422,7 +433,9 @@ export default function Show({
                 </section>
 
                 {/* Audio */}
-                {(piece.audio_youtube_url || audioUrl) && (
+                {(piece.audio_youtube_url ||
+                    audioUrl ||
+                    recordings.length > 0) && (
                     <section className="space-y-6">
                         <Heading title={t('Audio')} />
                         <div className="flex flex-wrap gap-2">
@@ -461,6 +474,78 @@ export default function Show({
                                 </Button>
                             )}
                         </div>
+                        {recordings.length > 0 && (
+                            <div className="space-y-2">
+                                <h3 className="text-sm font-medium">
+                                    {t('Concert recording')}
+                                </h3>
+                                <ul className="divide-y divide-soli-line overflow-hidden rounded-lg border border-soli-line">
+                                    {recordings.map((recording) => {
+                                        const playing =
+                                            isCurrentTrack(recording.url) &&
+                                            isPlaying;
+
+                                        return (
+                                            <li
+                                                key={recording.id}
+                                                className="flex items-center gap-3 px-3 py-2 text-sm"
+                                            >
+                                                <Button
+                                                    variant="ghost"
+                                                    size="icon"
+                                                    aria-label={
+                                                        playing
+                                                            ? t('Pause')
+                                                            : t('Play')
+                                                    }
+                                                    onClick={() =>
+                                                        toggle({
+                                                            title: piece.title,
+                                                            composer: [
+                                                                recording.orchestra,
+                                                                recording.occasion,
+                                                            ]
+                                                                .filter(Boolean)
+                                                                .join(' · '),
+                                                            url: recording.url,
+                                                        })
+                                                    }
+                                                >
+                                                    {playing ? (
+                                                        <Pause />
+                                                    ) : (
+                                                        <Play />
+                                                    )}
+                                                </Button>
+                                                <span className="w-24 shrink-0 text-muted-foreground tabular-nums">
+                                                    <DateView
+                                                        value={
+                                                            recording.recorded_on
+                                                        }
+                                                    />
+                                                </span>
+                                                <span
+                                                    className="min-w-0 flex-1 truncate"
+                                                    title={recording.title}
+                                                >
+                                                    {[
+                                                        recording.orchestra,
+                                                        recording.occasion,
+                                                    ]
+                                                        .filter(Boolean)
+                                                        .join(' · ')}
+                                                </span>
+                                                {recordings.length > 1 && (
+                                                    <span className="truncate text-muted-foreground">
+                                                        {recording.title}
+                                                    </span>
+                                                )}
+                                            </li>
+                                        );
+                                    })}
+                                </ul>
+                            </div>
+                        )}
                     </section>
                 )}
 

@@ -106,6 +106,10 @@ Route::middleware(['auth', EnsureUserHasMusicAccess::class])->group(function () 
         ->name('muziekstukken.audio.stream')
         ->middleware(EnsureLegalAgreementAccepted::class)
         ->middleware('signed');
+    Route::get('/recordings/{recording}/audio', [PieceController::class, 'streamRecording'])
+        ->name('recordings.stream')
+        ->middleware(EnsureLegalAgreementAccepted::class)
+        ->middleware('signed');
 });
 
 Route::middleware(['auth', EnsureUserIsAdmin::class])->group(function () {

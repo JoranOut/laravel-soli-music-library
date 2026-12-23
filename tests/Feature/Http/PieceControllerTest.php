@@ -2514,6 +2514,8 @@ it('filters pieces by whether they have audio', function (string $audio, array $
     Piece::factory()->create(['title' => 'YouTube', 'audio_file_path' => null, 'audio_youtube_url' => 'https://youtu.be/abc']);
     Piece::factory()->create(['title' => 'Empty link', 'audio_file_path' => null, 'audio_youtube_url' => '']);
     Piece::factory()->create(['title' => 'Nothing', 'audio_file_path' => null, 'audio_youtube_url' => null]);
+    Piece::factory()->create(['title' => 'Recording', 'audio_file_path' => null, 'audio_youtube_url' => null])
+        ->recordings()->create(['title' => 'Take', 'file_path' => 'recordings/a.mp3']);
 
     $this->actingAsRoles($user, ['admin'])
         ->withSession(['roles' => ['admin']])
@@ -2524,6 +2526,6 @@ it('filters pieces by whether they have audio', function (string $audio, array $
             ->where('filters.audio', $audio)
         );
 })->with([
-    'with audio' => ['with', ['Mp3', 'YouTube']],
+    'with audio' => ['with', ['Mp3', 'Recording', 'YouTube']],
     'without audio' => ['without', ['Empty link', 'Nothing']],
 ]);

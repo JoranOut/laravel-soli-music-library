@@ -1,10 +1,16 @@
 import { Head } from '@inertiajs/react';
-import { Download, Eye, Music, Pause, Play } from 'lucide-react';
+import { ChevronDown, Download, Eye, Music, Pause, Play } from 'lucide-react';
 import { AccentSection } from '@/components/accent-section';
 import { YouTubeIcon } from '@/components/icons/youtube';
 import { PageBanner } from '@/components/page-banner';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import {
     Table,
     TableBody,
@@ -13,10 +19,12 @@ import {
     TableHeader,
     TableRow,
 } from '@/components/ui/table';
+import type { Track } from '@/hooks/use-audio-player';
 import { useAudioPlayer } from '@/hooks/use-audio-player';
 import { useTranslation } from '@/hooks/use-translation';
 import AppLayout from '@/layouts/app-layout';
 import type {
+    AudioTrack,
     DashboardPiece,
     OrchestraGroup,
     Part,
@@ -65,6 +73,94 @@ function InstrumentLabel({ part }: { part: Part }) {
                 </span>
             )}
         </>
+    );
+}
+
+function trackLabel(
+    track: AudioTrack,
+    t: (key: string) => string,
+): { title: string; detail: string | null } {
+    const detail = [track.recorded_on, track.orchestra, track.occasion]
+        .filter(Boolean)
+        .join(' · ');
+
+    return {
+        title: track.title ?? t('Audio file'),
+        detail: detail || null,
+    };
+}
+
+function AudioMenu({
+    piece,
+    t,
+    toggle,
+    isPlaying,
+    isCurrentTrack,
+}: {
+    piece: DashboardPiece;
+    t: (key: string) => string;
+    toggle: (track: Track) => void;
+    isPlaying: boolean;
+    isCurrentTrack: (url: string) => boolean;
+}) {
+    const tracks = piece.audio_tracks;
+    const play = (track: AudioTrack) =>
+        toggle({
+            title:
+                tracks.length > 1 && track.title
+                    ? `${piece.title} · ${track.title}`
+                    : piece.title,
+            composer: track.occasion
+                ? [track.orchestra, track.occasion].filter(Boolean).join(' · ')
+                : piece.composer,
+            url: track.url,
+        });
+    const playing = (track: AudioTrack) =>
+        isPlaying && isCurrentTrack(track.url);
+
+    if (tracks.length === 0) {
+        return null;
+    }
+
+    if (tracks.length === 1) {
+        return (
+            <Button variant="ghost" size="icon" onClick={() => play(tracks[0])}>
+                {playing(tracks[0]) ? <Pause /> : <Play />}
+                <span className="sr-only">{t('Play')}</span>
+            </Button>
+        );
+    }
+
+    return (
+        <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+                <Button variant="ghost" size="sm" className="gap-0.5 px-2">
+                    {tracks.some(playing) ? <Pause /> : <Play />}
+                    <ChevronDown className="size-3" />
+                    <span className="sr-only">{t('Choose a recording')}</span>
+                </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-80">
+                {tracks.map((track) => (
+                    <DropdownMenuItem
+                        key={track.url}
+                        onSelect={() => play(track)}
+                    >
+                        {playing(track) ? <Pause /> : <Play />}
+                        <span className="min-w-0">
+                            <span className="block truncate">
+                                {trackLabel(track, t).title}
+                            </span>
+                            {trackLabel(track, t).detail && (
+                                <span className="block truncate text-xs text-muted-foreground">
+                                    {trackLabel(track, t).detail}
+                                </span>
+                            )}
+                        </span>
+                    </DropdownMenuItem>
+                ))}
+            </DropdownMenuContent>
+        </DropdownMenu>
     );
 }
 
@@ -125,26 +221,13 @@ function PartActions({
                     </a>
                 </Button>
             )}
-            {piece.audio_url && (
-                <Button
-                    variant="ghost"
-                    size="icon"
-                    onClick={() =>
-                        toggle({
-                            title: piece.title,
-                            composer: piece.composer,
-                            url: piece.audio_url!,
-                        })
-                    }
-                >
-                    {isCurrentTrack(piece.audio_url) && isPlaying ? (
-                        <Pause />
-                    ) : (
-                        <Play />
-                    )}
-                    <span className="sr-only">{t('Play')}</span>
-                </Button>
-            )}
+            <AudioMenu
+                piece={piece}
+                t={t}
+                toggle={toggle}
+                isPlaying={isPlaying}
+                isCurrentTrack={isCurrentTrack}
+            />
         </div>
     );
 }

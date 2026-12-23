@@ -8,7 +8,9 @@ use App\Models\InstrumentType;
 use App\Models\MusicType;
 use App\Models\Orchestra;
 use App\Models\Piece;
+use App\Models\Recording;
 use App\Services\MusicAccessService;
+use App\Support\AudioStream;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -27,7 +29,7 @@ class PieceController extends Controller
         $access = app(MusicAccessService::class);
         $canEdit = $access->isEditor();
 
-        $query = $access->scopeAccessiblePieces(Piece::with('orchestras')->withCount('parts'));
+        $query = $access->scopeAccessiblePieces(Piece::with(['orchestras', 'recordings.orchestra:id,name'])->withCount('parts'));
 
         if ($search = $request->input('search')) {
             $query->where(function ($q) use ($search) {
@@ -97,12 +99,12 @@ class PieceController extends Controller
             $query->where('status', $status);
         }
 
-        // A piece has audio when it has an uploaded mp3 or a YouTube link.
+        // A piece has audio when it has an uploaded mp3, a concert recording or a YouTube link.
         $audio = $request->input('audio');
         if ($audio === 'with') {
-            $query->where(fn ($q) => $q->whereNotNull('audio_file_path')->orWhere(fn ($q) => $q->whereNotNull('audio_youtube_url')->where('audio_youtube_url', '!=', '')));
+            $query->where(fn ($q) => $q->whereNotNull('audio_file_path')->orWhereHas('recordings')->orWhere(fn ($q) => $q->whereNotNull('audio_youtube_url')->where('audio_youtube_url', '!=', '')));
         } elseif ($audio === 'without') {
-            $query->whereNull('audio_file_path')->where(fn ($q) => $q->whereNull('audio_youtube_url')->orWhere('audio_youtube_url', ''));
+            $query->whereNull('audio_file_path')->whereDoesntHave('recordings')->where(fn ($q) => $q->whereNull('audio_youtube_url')->orWhere('audio_youtube_url', ''));
         }
 
         if ($buyDateFrom = $request->input('buy_date_from')) {
@@ -117,14 +119,15 @@ class PieceController extends Controller
 
         $perPage = in_array((int) $request->input('per_page'), self::PER_PAGE_OPTIONS, true) ? (int) $request->input('per_page') : self::PER_PAGE_OPTIONS[0];
 
-        $pieces = $query->paginate($perPage)->withQueryString()->through(fn ($piece) => array_merge(
-            $piece->toArray(),
-            [
-                'audio_url' => $piece->audio_file_path
-                    ? URL::temporarySignedRoute('muziekstukken.audio.stream', now()->addHours(2), ['piece' => $piece->id])
-                    : null,
-            ],
-        ));
+        $pieces = $query->paginate($perPage)->withQueryString()->through(function (Piece $piece) {
+            $tracks = $piece->audioTracks();
+
+            return [
+                ...$piece->makeHidden('recordings')->toArray(),
+                'audio_url' => $tracks[0]['url'] ?? null,
+                'audio_count' => count($tracks),
+            ];
+        });
 
         return Inertia::render('muziekstukken/index', [
             'pieces' => $pieces,
@@ -166,7 +169,7 @@ class PieceController extends Controller
 
         // Ascending puts pieces with audio first; title orders each group.
         if ($sort === 'audio') {
-            $query->orderByRaw("(audio_file_path IS NOT NULL OR COALESCE(audio_youtube_url, '') != '') ".($direction === 'asc' ? 'desc' : 'asc'))
+            $query->orderByRaw("(audio_file_path IS NOT NULL OR COALESCE(audio_youtube_url, '') != '' OR EXISTS (SELECT 1 FROM recordings WHERE recordings.piece_id = pieces.id)) ".($direction === 'asc' ? 'desc' : 'asc'))
                 ->orderBy('title')
                 ->orderBy('id');
 
@@ -213,12 +216,23 @@ class PieceController extends Controller
             ? URL::temporarySignedRoute('muziekstukken.audio.stream', now()->addHours(2), ['piece' => $piece->id])
             : null;
 
+        $recordings = $piece->recordings()->with('orchestra:id,name')->get()
+            ->map(fn (Recording $r) => [
+                'id' => $r->id,
+                'title' => $r->title,
+                'recorded_on' => $r->recorded_on?->toDateString(),
+                'occasion' => $r->occasion,
+                'orchestra' => $r->orchestra?->name,
+                'url' => URL::temporarySignedRoute('recordings.stream', now()->addHours(2), ['recording' => $r->id]),
+            ]);
+
         $canEdit = $access->isEditor() || $access->isDirigent();
 
         return Inertia::render('muziekstukken/show', [
             'piece' => $piece,
             'parts' => $parts,
             'audioUrl' => $audioUrl,
+            'recordings' => $recordings,
             'instrumentTypes' => InstrumentType::with('instrumentFamily')->orderBy('sort_order')->get(),
             'canEdit' => $canEdit,
             'canEditSpeelperiodes' => auth()->user()?->can('edit speelperiode') ?? false,
@@ -469,6 +483,8 @@ class PieceController extends Controller
             }
         }
 
+        Storage::disk('sheets')->delete($piece->recordings()->pluck('file_path')->all());
+
         $piece->forceDelete();
 
         return redirect('/muziekstukken');
@@ -509,43 +525,15 @@ class PieceController extends Controller
         abort_unless(app(MusicAccessService::class)->canAccessPiece($piece), 403);
         abort_unless($piece->audio_file_path && Storage::disk('sheets')->exists($piece->audio_file_path), 404);
 
-        $disk = Storage::disk('sheets');
-        $size = $disk->size($piece->audio_file_path);
-        $headers = [
-            'Content-Type' => 'audio/mpeg',
-            'Accept-Ranges' => 'bytes',
-        ];
+        return AudioStream::response($request, $piece->audio_file_path);
+    }
 
-        $range = $request->header('Range');
-        if ($range && preg_match('/bytes=(\d+)-(\d*)/', $range, $matches)) {
-            $start = (int) $matches[1];
-            $end = $matches[2] !== '' ? (int) $matches[2] : $size - 1;
-            $end = min($end, $size - 1);
-            $length = $end - $start + 1;
+    public function streamRecording(Request $request, Recording $recording): StreamedResponse
+    {
+        abort_unless($recording->piece && app(MusicAccessService::class)->canAccessPiece($recording->piece), 403);
+        abort_unless(Storage::disk('sheets')->exists($recording->file_path), 404);
 
-            $stream = $disk->readStream($piece->audio_file_path);
-            fseek($stream, $start);
-
-            return response()->stream(function () use ($stream, $length) {
-                $remaining = $length;
-                while ($remaining > 0 && ! feof($stream)) {
-                    $chunk = fread($stream, min(8192, $remaining));
-                    if ($chunk === false) {
-                        break;
-                    }
-                    echo $chunk;
-                    $remaining -= strlen($chunk);
-                }
-                fclose($stream);
-            }, 206, array_merge($headers, [
-                'Content-Range' => "bytes {$start}-{$end}/{$size}",
-                'Content-Length' => $length,
-            ]));
-        }
-
-        return $disk->response($piece->audio_file_path, 'audio.mp3', array_merge($headers, [
-            'Content-Length' => $size,
-        ]));
+        return AudioStream::response($request, $recording->file_path);
     }
 
     /** @param array<int, array{id?: int|null, orchestra_id: int, van?: string|null, tot?: string|null, details?: string|null}> $speelperiodes */
