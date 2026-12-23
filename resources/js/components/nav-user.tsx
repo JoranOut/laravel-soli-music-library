@@ -27,7 +27,7 @@ function UserInitials({ name }: { name: string }) {
         .toUpperCase();
 
     return (
-        <div className="flex aspect-square size-8 items-center justify-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground">
+        <div className="flex aspect-square size-8 items-center justify-center rounded-full bg-neutral-200 text-black dark:bg-neutral-700 dark:text-white">
             <span className="text-xs font-medium">{initials}</span>
         </div>
     );
