@@ -142,7 +142,7 @@ export function AppSidebar() {
             icon: ShoppingCart,
         },
         {
-            title: t('Admin'),
+            title: t('Portal'),
             href: adminUrl,
             icon: Rocket,
         },
