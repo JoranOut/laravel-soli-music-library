@@ -256,5 +256,9 @@
     "Write any notes here": "Vul hier opmerkingen in",
     "Classification": "Indeling",
     "Choose a genre": "Kies een genre",
-    ":count pieces": ":count muziekstukken"
+    ":count pieces": ":count muziekstukken",
+    "Concert recording": "Concertopname",
+    ":count recordings": ":count opnames",
+    "Choose a recording": "Kies een opname",
+    "Audio file": "Audiobestand"
 }

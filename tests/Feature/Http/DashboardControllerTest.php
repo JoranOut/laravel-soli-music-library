@@ -101,3 +101,26 @@ it('hides pieces with a past end date on the dashboard', function () {
             ->has('orchestraGroups.0.pieces', 0)
         );
 });
+
+it('offers the uploaded mp3 and every concert recording on the dashboard', function () {
+    $user = User::factory()->create();
+    $orchestra = Orchestra::factory()->create(['name' => 'Harmonie orkest']);
+    $instrumentType = InstrumentType::factory()->create(['instrument_family_id' => InstrumentFamily::factory()->create()->id]);
+
+    $piece = Piece::factory()->create(['audio_file_path' => 'pieces/1/audio.mp3']);
+    Part::factory()->create(['piece_id' => $piece->id, 'instrument_type_id' => $instrumentType->id]);
+    $orchestra->speelperiodes()->create(['van' => now(), 'piece_id' => $piece->id]);
+    $piece->recordings()->create(['title' => '7. Ere zij God', 'file_path' => 'recordings/b.mp3', 'recorded_on' => '2026-12-19', 'occasion' => 'Haarlem Bavo', 'track_number' => 7, 'orchestra_id' => $orchestra->id]);
+    $piece->recordings()->create(['title' => '2. Nu zijt wellekome', 'file_path' => 'recordings/a.mp3', 'recorded_on' => '2026-12-19', 'occasion' => 'Haarlem Bavo', 'track_number' => 2, 'orchestra_id' => $orchestra->id]);
+
+    $this->actingAs($user)
+        ->withSession(['roles' => ['member'], 'resolved_assignments' => [['orchestra_id' => $orchestra->id, 'instrument_type_id' => $instrumentType->id]]])
+        ->get('/')
+        ->assertInertia(fn ($page) => $page
+            ->where('orchestraGroups.0.pieces.0.audio_tracks', fn ($tracks) => collect($tracks)->map(fn ($t) => [$t['title'], $t['orchestra']])->all() === [
+                [null, null],
+                ['2. Nu zijt wellekome', 'Harmonie orkest'],
+                ['7. Ere zij God', 'Harmonie orkest'],
+            ])
+        );
+});

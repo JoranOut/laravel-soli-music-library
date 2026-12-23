@@ -63,6 +63,7 @@ export type Piece = {
     audio_youtube_url: string | null;
     audio_file_path: string | null;
     audio_url?: string | null;
+    audio_count?: number;
     deleted_at: string | null;
     orchestras: Orchestra[];
     speelperiodes: Speelperiode[];
@@ -76,12 +77,21 @@ export type OrchestraGroup = {
     pieces: DashboardPiece[];
 };
 
+/** An uploaded mp3 has no title, date or occasion; a concert recording does. */
+export type AudioTrack = {
+    url: string;
+    title: string | null;
+    recorded_on: string | null;
+    occasion: string | null;
+    orchestra: string | null;
+};
+
 export type DashboardPiece = {
     id: number;
     title: string;
     composer: string | null;
     audio_youtube_url: string | null;
-    audio_url: string | null;
+    audio_tracks: AudioTrack[];
     parts: Part[];
 };
 

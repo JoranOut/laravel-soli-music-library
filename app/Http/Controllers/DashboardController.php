@@ -4,7 +4,6 @@ namespace App\Http\Controllers;
 
 use App\Models\InstrumentType;
 use App\Models\Orchestra;
-use Illuminate\Support\Facades\URL;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -37,7 +36,7 @@ class DashboardController extends Controller
 
             $pieces = $orchestra->pieces()
                 ->whereHas('parts', fn ($q) => $q->whereIn('instrument_type_id', $instrumentTypeIds))
-                ->with(['parts' => fn ($q) => $q->whereIn('instrument_type_id', $instrumentTypeIds)
+                ->with(['recordings.orchestra:id,name', 'parts' => fn ($q) => $q->whereIn('instrument_type_id', $instrumentTypeIds)
                     ->with('instrumentType.instrumentFamily')])
                 ->orderBy('title')
                 ->get()
@@ -46,9 +45,7 @@ class DashboardController extends Controller
                     'title' => $piece->title,
                     'composer' => $piece->composer,
                     'audio_youtube_url' => $piece->audio_youtube_url,
-                    'audio_url' => $piece->audio_file_path
-                        ? URL::temporarySignedRoute('muziekstukken.audio.stream', now()->addHours(2), ['piece' => $piece->id])
-                        : null,
+                    'audio_tracks' => $piece->audioTracks(),
                     'parts' => $piece->parts->map(fn ($part) => $part->toArray())->values(),
                 ])
                 ->values();

@@ -174,3 +174,39 @@ describe('editor', function () {
         $this->get(($this->audioUrl)($this->otherPiece))->assertOk();
     })->with(['admin', 'muziekbeheer']);
 });
+
+describe('concert recordings', function () {
+    beforeEach(function () {
+        Storage::disk('sheets')->put('recordings/a.mp3', 'mp3');
+        $this->recordingUrl = fn (Piece $piece) => URL::temporarySignedRoute('recordings.stream', now()->addHour(), [
+            'recording' => $piece->recordings()->create(['title' => 'Take', 'file_path' => 'recordings/a.mp3'])->id,
+        ]);
+    });
+
+    it('streams a recording of a piece the member may open', function () {
+        $this->actingAs(($this->userWithRole)('member'))->withSession(($this->assigned)('member'));
+
+        $this->get(($this->recordingUrl)($this->ownPiece))->assertOk()->assertHeader('Content-Type', 'audio/mpeg');
+    });
+
+    it('refuses a recording of another orchestra\'s piece', function () {
+        $this->actingAs(($this->userWithRole)('member'))->withSession(($this->assigned)('member'));
+
+        $this->get(($this->recordingUrl)($this->otherPiece))->assertForbidden();
+    });
+
+    it('lists the recordings on the piece page and plays the first from the index', function () {
+        $this->ownPiece->update(['audio_file_path' => null]);
+        $this->ownPiece->recordings()->create(['title' => 'Old', 'file_path' => 'recordings/a.mp3', 'recorded_on' => '2023-01-01', 'occasion' => 'Kerst']);
+        $first = $this->ownPiece->recordings()->create(['title' => 'New', 'file_path' => 'recordings/a.mp3', 'recorded_on' => '2025-06-01', 'occasion' => 'Zomer']);
+        $this->actingAs(($this->userWithRole)('member'))->withSession(($this->assigned)('member'));
+
+        $this->get("/muziekstukken/{$this->ownPiece->id}")->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('recordings.0.occasion', 'Zomer')
+            ->where('recordings.1.occasion', 'Kerst'));
+        $this->get('/muziekstukken')->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('pieces.data.0.audio_url', fn ($url) => str_contains($url, "/recordings/{$first->id}/audio"))
+            ->where('pieces.data.0.audio_count', 2)
+            ->missing('pieces.data.0.recordings'));
+    });
+});
