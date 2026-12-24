@@ -111,7 +111,6 @@
         },
         "audit": {
             "ignore": {
-                "PKSA-pfdn-kcbw-n4m7": "league/commonmark: fixed in 2.11.1, released 2026-12-22 and still in the 3-day cooldown. Remove this entry when that version is installed.",
                 "PKSA-fzw3-cjhk-3239": "openspout/openspout: fixed in 5.16.1, released 2026-12-23 and still in the 3-day cooldown. Remove this entry when that version is installed."
             }
         }
