@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "1253c2ab20f090e82a09f88e904d1177",
+    "content-hash": "4998493fd963a7fce7bdd641bc02dcee",
     "packages": [
         {
             "name": "brick/math",
@@ -3028,34 +3028,7 @@
                     "phpseclib4\\": "phpseclib/"
                 }
             },
-            "autoload-dev": {
-                "psr-4": {
-                    "phpseclib4\\Tests\\": "tests/"
-                }
-            },
-            "scripts": {
-                "lint": [
-                    "vendor/bin/parallel-lint --show-deprecated phpseclib tests"
-                ],
-                "php_codesniffer": [
-                    "vendor/bin/phpcs"
-                ],
-                "php_codesniffer-fix": [
-                    "vendor/bin/phpcbf"
-                ],
-                "phpstan": [
-                    "vendor/bin/phpstan analyse --configuration=phpstan.neon --memory-limit=1G --no-progress"
-                ],
-                "test": [
-                    "vendor/bin/paratest --verbose --configuration=tests/phpunit.xml --runner=WrapperRunner"
-                ],
-                "all-quality-tools": [
-                    "@lint",
-                    "@php_codesniffer",
-                    "@phpstan",
-                    "@test"
-                ]
-            },
+            "notification-url": "https://packagist.org/downloads/",
             "license": [
                 "MIT"
             ],
@@ -3113,24 +3086,25 @@
                 "x509"
             ],
             "support": {
-                "source": "https://github.com/phpseclib/phpseclib/tree/4.0.5",
-                "issues": "https://github.com/phpseclib/phpseclib/issues"
+                "issues": "https://github.com/phpseclib/phpseclib/issues",
+                "source": "https://github.com/phpseclib/phpseclib/tree/4.0.5"
             },
             "funding": [
                 {
-                    "type": "github",
-                    "url": "https://github.com/terrafrost"
+                    "url": "https://github.com/terrafrost",
+                    "type": "github"
                 },
                 {
-                    "type": "patreon",
-                    "url": "https://www.patreon.com/phpseclib"
+                    "url": "https://www.patreon.com/phpseclib",
+                    "type": "patreon"
                 },
                 {
-                    "type": "tidelift",
-                    "url": "https://tidelift.com/funding/github/packagist/phpseclib/phpseclib"
+                    "url": "https://tidelift.com/funding/github/packagist/phpseclib/phpseclib",
+                    "type": "tidelift"
                 }
             ],
-            "time": "2026-12-21T05:14:19+00:00"
+            "time": "2026-12-21T05:14:19+00:00",
+            "published-time": "2026-12-21T05:21:03+00:00"
         },
         {
             "name": "psr/clock",
