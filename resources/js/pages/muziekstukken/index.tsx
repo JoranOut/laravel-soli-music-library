@@ -152,33 +152,42 @@ function AudioButtons({ piece }: { piece: Piece }) {
                 </Button>
             )}
             {piece.audio_url && (
-                <Button
-                    variant="ghost"
-                    size="icon"
-                    onClick={() =>
-                        toggle({
-                            title: piece.title,
-                            composer: piece.composer,
-                            url: piece.audio_url!,
-                        })
+                <span
+                    className="relative inline-flex"
+                    title={
+                        (piece.audio_count ?? 0) > 1
+                            ? t(':count recordings', {
+                                  count: piece.audio_count!,
+                              })
+                            : undefined
                     }
                 >
-                    {isCurrentTrack(piece.audio_url) && isPlaying ? (
-                        <Pause />
-                    ) : (
-                        <Play />
+                    <Button
+                        variant="ghost"
+                        size="icon"
+                        onClick={() =>
+                            toggle({
+                                title: piece.title,
+                                composer: piece.composer,
+                                url: piece.audio_url!,
+                            })
+                        }
+                    >
+                        {isCurrentTrack(piece.audio_url) && isPlaying ? (
+                            <Pause />
+                        ) : (
+                            <Play />
+                        )}
+                        <span className="sr-only">{t('Play')}</span>
+                    </Button>
+                    {(piece.audio_count ?? 0) > 1 && (
+                        <span
+                            aria-hidden
+                            className="pointer-events-none absolute top-0.5 right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-muted px-1 text-[10px] leading-none font-medium text-muted-foreground"
+                        >
+                            {piece.audio_count}
+                        </span>
                     )}
-                    <span className="sr-only">{t('Play')}</span>
-                </Button>
-            )}
-            {(piece.audio_count ?? 0) > 1 && (
-                <span
-                    className="-ml-1.5 text-sm text-muted-foreground"
-                    title={t(':count recordings', {
-                        count: piece.audio_count!,
-                    })}
-                >
-                    +
                 </span>
             )}
         </>
