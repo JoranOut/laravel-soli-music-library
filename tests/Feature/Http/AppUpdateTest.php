@@ -3,6 +3,7 @@
 use App\Models\AppUpdate;
 use App\Models\User;
 use App\Services\Updates\CurrentRelease;
+use App\Services\Updates\ReleaseOrder;
 use App\Support\PermissionMatrix;
 use Illuminate\Process\PendingProcess;
 use Illuminate\Support\Facades\File;
@@ -14,13 +15,13 @@ use Illuminate\Support\Sleep;
  * Builds the production layout in a temp dir: releases/r1 live, shared/.env, current -> releases/r1.
  * The fake web server answers /up/release with whatever `current` points to, unless $this->stuckOn is set.
  */
-function updateLayout(object $test): string
+function updateLayout(object $test, string $installed = 'r1', string $commit = 'aaaaaaa'): string
 {
     $root = sys_get_temp_dir().'/soli-update-'.uniqid();
     File::ensureDirectoryExists($root.'/releases/r1');
     File::ensureDirectoryExists($root.'/shared/storage/app/public');
     file_put_contents($root.'/shared/.env', "APP_KEY=test\n");
-    file_put_contents($root.'/releases/r1/RELEASE.json', json_encode(['tag' => 'r1', 'commit' => 'aaaaaaa']));
+    file_put_contents($root.'/releases/r1/RELEASE.json', json_encode(['tag' => $installed, 'commit' => $commit]));
     symlink('releases/r1', $root.'/current');
 
     config([
@@ -311,4 +312,124 @@ test('the release endpoint reports the installed tag', function () {
     updateLayout($this);
 
     $this->getJson('/up/release')->assertExactJson(['release' => 'r1']);
+});
+
+function githubRelease(string $tag, string $commit = 'bbbbbbb', array $extra = []): array
+{
+    return [
+        'tag_name' => $tag,
+        'target_commitish' => $commit,
+        'published_at' => '2026-12-20T12:00:00Z',
+        'body' => '- Something',
+        'html_url' => "https://github.com/soli/test/releases/{$tag}",
+        'assets' => [],
+        ...$extra,
+    ];
+}
+
+/** Answers the GitHub API: $latest for releases/latest, $list for the release list, $compare as the compare status. */
+function fakeGitHubApi(?array $latest, array $list = [], ?string $compare = null): void
+{
+    Http::fake(function ($request) use ($latest, $list, $compare) {
+        $url = $request->url();
+        if (str_contains($url, '/releases/latest')) {
+            return $latest ? Http::response($latest) : Http::response([], 404);
+        }
+        if (str_contains($url, '/compare/')) {
+            return $compare ? Http::response(['status' => $compare]) : Http::response([], 404);
+        }
+        if (str_contains($url, 'api.github.com/repos/soli/test/releases')) {
+            return Http::response($list);
+        }
+
+        return Http::response('unexpected '.$url, 500);
+    });
+}
+
+test('tags of the same kind are ordered, tags of different kinds are not', function () {
+    expect(ReleaseOrder::compareTags('nightly.10', 'nightly.9'))->toBe(1)
+        ->and(ReleaseOrder::compareTags('nightly.600', 'r599'))->toBe(1)
+        ->and(ReleaseOrder::compareTags('v1.10.0', 'v1.9.3'))->toBe(1)
+        ->and(ReleaseOrder::compareTags('v1.2.0', 'v1.2.0'))->toBe(0)
+        ->and(ReleaseOrder::compareTags('v1.2.0', 'nightly.10'))->toBeNull();
+});
+
+test('an older stable release than the installed one is not offered', function () {
+    updateLayout($this, 'v1.2.0');
+    fakeGitHubApi(githubRelease('v1.1.0'));
+    updatesUser('admin');
+
+    $this->get('/admin/updates')
+        ->assertInertia(fn ($page) => $page
+            ->where('latest.tag', 'v1.1.0')
+            ->where('updateAvailable', false)
+            ->where('channel', 'stable'));
+    $this->post('/admin/updates')->assertSessionHasErrors('update');
+    expect(AppUpdate::count())->toBe(0);
+});
+
+test('a newer stable release is offered', function () {
+    updateLayout($this, 'v1.2.0');
+    fakeGitHubApi(githubRelease('v1.10.0'));
+    updatesUser('admin');
+
+    $this->get('/admin/updates')
+        ->assertInertia(fn ($page) => $page->where('updateAvailable', true));
+});
+
+test('the nightly channel offers the highest build and ignores stable releases and drafts', function () {
+    config(['updates.channel' => 'nightly']);
+    updateLayout($this, 'nightly.10');
+    fakeGitHubApi(githubRelease('v1.0.0'), [
+        githubRelease('nightly.13', extra: ['draft' => true]),
+        githubRelease('v1.0.0'),
+        githubRelease('nightly.11'),
+        githubRelease('nightly.12'),
+    ]);
+    updatesUser('admin');
+
+    $this->get('/admin/updates')
+        ->assertInertia(fn ($page) => $page
+            ->where('channel', 'nightly')
+            ->where('latest.tag', 'nightly.12')
+            ->where('updateAvailable', true));
+});
+
+test('after a channel switch GitHub decides by commit whether the release is newer', function (string $status, bool $available) {
+    updateLayout($this, 'nightly.10', 'aaaaaaa');
+    fakeGitHubApi(githubRelease('v1.0.0', 'bbbbbbb'), compare: $status);
+    updatesUser('admin');
+
+    $this->get('/admin/updates')
+        ->assertInertia(fn ($page) => $page->where('updateAvailable', $available));
+    Http::assertSent(fn ($request) => str_contains($request->url(), 'compare/aaaaaaa...bbbbbbb'));
+})->with([
+    'stable release is ahead' => ['ahead', true],
+    'stable release is behind' => ['behind', false],
+    'same commit' => ['identical', false],
+]);
+
+test('an unknown channel is reported on the page', function () {
+    config(['updates.channel' => 'beta']);
+    updateLayout($this);
+    fakeGitHubApi(githubRelease('r2'));
+    updatesUser('admin');
+
+    $this->get('/admin/updates')
+        ->assertInertia(fn ($page) => $page
+            ->where('latest', null)
+            ->where('updateAvailable', false)
+            ->where('latestError', 'UPDATE_CHANNEL must be stable or nightly, not "beta".'));
+});
+
+test('the command does not install an older release unless the tag is given', function () {
+    updateLayout($this, 'v1.2.0');
+    fakeGitHubApi(githubRelease('v1.1.0'));
+
+    $this->artisan('app:update')->assertSuccessful();
+    expect(AppUpdate::count())->toBe(0);
+
+    fakeProcesses();
+    $this->artisan('app:update --tag=v1.1.0');
+    expect(AppUpdate::sole()->to_release)->toBe('v1.1.0');
 });

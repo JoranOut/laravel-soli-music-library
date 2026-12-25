@@ -11,6 +11,12 @@ return [
 
     'repository' => env('UPDATE_REPOSITORY', 'JoranOut/laravel-soli-music-library'),
 
+    /*
+     * stable: the newest v<major>.<minor>.<patch> release, which GitHub marks as latest.
+     * nightly: the newest nightly.<build> release, built after every merge to main.
+     */
+    'channel' => env('UPDATE_CHANNEL', 'stable'),
+
     // Optional. Unauthenticated GitHub API calls are limited per IP, and a shared host shares its IP.
     'github_token' => env('UPDATE_GITHUB_TOKEN'),
 

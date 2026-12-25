@@ -9,25 +9,69 @@ use RuntimeException;
 
 class ReleaseRepository
 {
+    /** The newest release of the configured channel. */
     public function latest(bool $fresh = false): ?ReleaseInfo
     {
+        $channel = $this->channel();
         if ($fresh) {
-            Cache::forget($this->cacheKey());
+            Cache::forget($this->cacheKey($channel));
         }
 
-        $data = Cache::remember($this->cacheKey(), now()->addMinutes(5), function () {
-            $response = $this->client()->get('releases/latest');
-            if ($response->status() === 404) {
-                return [];
-            }
-            if (! $response->successful()) {
-                throw new RuntimeException("GitHub answered HTTP {$response->status()} for the latest release.");
-            }
-
-            return $response->json();
-        });
+        $data = Cache::remember($this->cacheKey($channel), now()->addMinutes(5), fn () => $channel === 'nightly'
+            ? $this->fetchLatestBuild()
+            : $this->fetchLatestStable());
 
         return $data ? $this->toInfo($data) : null;
+    }
+
+    public function channel(): string
+    {
+        $channel = config('updates.channel') ?: 'stable';
+        if (! in_array($channel, ['stable', 'nightly'], true)) {
+            throw new RuntimeException("UPDATE_CHANNEL must be stable or nightly, not \"{$channel}\".");
+        }
+
+        return $channel;
+    }
+
+    /** Whether $head comes after $base on GitHub, i.e. $head contains $base and more. */
+    public function commitIsAhead(string $base, string $head): bool
+    {
+        return Cache::remember("updates.compare.{$base}.{$head}", now()->addDay(), function () use ($base, $head) {
+            $response = $this->client()->get('compare/'.rawurlencode($base).'...'.rawurlencode($head));
+            if (! $response->successful()) {
+                throw new RuntimeException("GitHub answered HTTP {$response->status()} comparing {$base} with {$head}.");
+            }
+
+            return $response->json('status') === 'ahead';
+        });
+    }
+
+    /** GitHub's latest release skips pre-releases, so on this channel it is the newest stable release. */
+    private function fetchLatestStable(): array
+    {
+        $response = $this->client()->get('releases/latest');
+        if ($response->status() === 404) {
+            return [];
+        }
+        if (! $response->successful()) {
+            throw new RuntimeException("GitHub answered HTTP {$response->status()} for the latest release.");
+        }
+
+        return $response->json();
+    }
+
+    private function fetchLatestBuild(): array
+    {
+        $response = $this->client()->get('releases', ['per_page' => 100]);
+        if (! $response->successful()) {
+            throw new RuntimeException("GitHub answered HTTP {$response->status()} for the release list.");
+        }
+
+        return collect($response->json())
+            ->filter(fn (array $r) => empty($r['draft']) && ReleaseOrder::isBuild($r['tag_name'] ?? ''))
+            ->sort(fn (array $a, array $b) => ReleaseOrder::compareTags($b['tag_name'], $a['tag_name']))
+            ->first() ?? [];
     }
 
     public function find(string $tag): ReleaseInfo
@@ -67,8 +111,8 @@ class ReleaseRepository
         return $token ? $request->withToken($token) : $request;
     }
 
-    private function cacheKey(): string
+    private function cacheKey(string $channel): string
     {
-        return 'updates.latest-release.'.config('updates.repository');
+        return 'updates.latest-release.'.config('updates.repository').'.'.$channel;
     }
 }

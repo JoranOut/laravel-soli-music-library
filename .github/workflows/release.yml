@@ -1,10 +1,12 @@
 name: Release
 
-# Builds an installable zip of main and publishes it as release nightly.<commit count>,
-# which the update page on the server installs. Named like the nightlies of the
-# WordPress plugins, but built after every merge instead of once a night. The apps
-# carry no version number, so the tag is the build number alone. Older releases are
-# tagged r<commit count>.
+# Builds an installable zip and publishes it as a GitHub release, which the update page
+# on the server installs. Two channels, chosen per server with UPDATE_CHANNEL:
+#
+# - nightly.<commit count>: main after every merge. Named like the nightlies of the
+#   WordPress plugins, but built after every merge instead of once a night. Older
+#   builds are tagged r<commit count>.
+# - v<major>.<minor>.<patch>: built when such a tag is pushed. The tag must be on main.
 #
 # Merges made by auto-merge use GITHUB_TOKEN, and those pushes trigger no workflow.
 # So a successful tests run on a pull request starts this workflow, which waits for
@@ -13,6 +15,7 @@ name: Release
 on:
   push:
     branches: [main]
+    tags: ['v*.*.*']
   workflow_run:
     workflows: [tests]
     types: [completed]
@@ -73,7 +76,7 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: main
+          ref: ${{ github.ref_type == 'tag' && github.ref || 'main' }}
           fetch-depth: 0
           persist-credentials: false
 
@@ -82,8 +85,23 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          # The commit count orders releases and only grows on main.
-          TAG="nightly.$(git rev-list --count HEAD)"
+          if [ "$GITHUB_REF_TYPE" = "tag" ]; then
+            TAG="$GITHUB_REF_NAME"
+            if ! [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+              echo "::error::$TAG is not v<major>.<minor>.<patch>."
+              exit 1
+            fi
+            # Only code that passed review and tests on main becomes a stable release.
+            if ! git merge-base --is-ancestor HEAD origin/main; then
+              echo "::error::$TAG points at a commit that is not on main."
+              exit 1
+            fi
+            echo "stable=true" >> "$GITHUB_OUTPUT"
+          else
+            # The commit count orders builds and only grows on main.
+            TAG="nightly.$(git rev-list --count HEAD)"
+            echo "stable=false" >> "$GITHUB_OUTPUT"
+          fi
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
           echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
           if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
@@ -136,15 +154,15 @@ jobs:
             unzip -l "muzitheek-$TAG.zip" "$required" >/dev/null || { echo "::error::$required missing from the zip"; exit 1; }
           done
 
-      - name: Prune old releases
-        if: steps.tag.outputs.skip == 'false'
+      - name: Prune old builds
+        if: steps.tag.outputs.skip == 'false' && steps.tag.outputs.stable == 'false'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           KEEP: 14
         run: |
-          # Keep the newest $KEEP releases, so the update page can still roll back to a
-          # recent build. Sorted by commit count, not by date. The new release does not
-          # exist yet, so keep KEEP-1.
+          # Keep the newest $KEEP builds, so a server can still roll back to a recent one.
+          # Sorted by commit count, not by date. The new build does not exist yet, so keep
+          # KEEP-1. Stable releases are never pruned.
           gh release list --repo "$GITHUB_REPOSITORY" --limit 200 --json tagName \
             --jq '.[].tagName | select(test("^(r|nightly\\.)[0-9]+$"))' \
             | awk '{ n = $0; gsub(/[^0-9]/, "", n); print n "\t" $0 }' | sort -rn | cut -f2 \
@@ -159,11 +177,20 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ steps.tag.outputs.tag }}
           SHA: ${{ steps.tag.outputs.sha }}
+          STABLE: ${{ steps.tag.outputs.stable }}
         run: |
           # The update page shows these notes, so keep the body to the commits and put
           # the build details below the rule.
-          PREV=$(git tag --list 'nightly.*' --sort=-v:refname | head -1)
-          [ -n "$PREV" ] || PREV=$(git tag --list 'r[0-9]*' --sort=-v:refname | head -1)
+          if [ "$STABLE" = "true" ]; then
+            PREV=$(git tag --list 'v[0-9]*.[0-9]*.[0-9]*' --sort=-v:refname | grep -vx "$TAG" | head -1)
+            TITLE="Release ${TAG#v}"
+            DETAILS="Release ${TAG#v}, built from $SHA on $(date -u +%Y-%m-%d)."
+          else
+            PREV=$(git tag --list 'nightly.*' --sort=-v:refname | head -1)
+            [ -n "$PREV" ] || PREV=$(git tag --list 'r[0-9]*' --sort=-v:refname | head -1)
+            TITLE="Nightly build ${TAG#nightly.}"
+            DETAILS="Nightly build ${TAG#nightly.}, built from $SHA on $(date -u +%Y-%m-%d)."
+          fi
           {
             if [ -n "$PREV" ] && git merge-base --is-ancestor "$PREV" "$SHA" 2>/dev/null; then
               git log "$PREV..$SHA" --pretty=format:'- %s' --no-merges
@@ -174,7 +201,7 @@ jobs:
             echo
             echo "---"
             echo
-            echo "Nightly build ${TAG#nightly.}, built from $SHA on $(date -u +%Y-%m-%d)."
+            echo "$DETAILS"
             if [ -n "$PREV" ]; then
               echo
               echo "**Full changelog:** https://github.com/$GITHUB_REPOSITORY/compare/$PREV...$TAG"
@@ -184,5 +211,5 @@ jobs:
           gh release create "$TAG" "muzitheek-$TAG.zip" \
             --repo "$GITHUB_REPOSITORY" \
             --target "$SHA" \
-            --title "Nightly build ${TAG#nightly.}" \
+            --title "$TITLE" \
             --notes-file notes.md

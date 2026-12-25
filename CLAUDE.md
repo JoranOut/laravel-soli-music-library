@@ -11,6 +11,8 @@ The deploy script is the one from `laravel-soli-administration` with `muzitheek.
 The same mechanism as in `laravel-soli-administration`; that repo's `CLAUDE.md` explains it under "In-app updates". Keep the two in step. `deploy.yml` stays for the Hetzner VPS until the move is done.
 
 - `release.yml` publishes `muzitheek-nightly.<commit count>.zip` as release `nightly.<count>` (named like the WordPress nightlies; releases before this were `r<count>`) after every merge to main, and keeps the newest 14. Auto-merge pushes trigger nothing, so a successful `tests` run on a pull request starts it and it waits for that merge. A nightly run and manual dispatch catch anything missed.
+- Stable releases: push a tag `v<major>.<minor>.<patch>` on a commit that is on main, and `release.yml` publishes `muzitheek-v<version>.zip` as release `v<version>`. Stable releases are never pruned.
+- `UPDATE_CHANNEL` (`stable`, the default, or `nightly`) picks what a server installs, and `ReleaseOrder` refuses to offer a downgrade. `app:update --tag=` skips that check for a rollback. Admin's `CLAUDE.md` explains both.
 - `/admin/updates` is for the `admin` session role only (`EnsureUserIsAdmin`). The button queues an `AppUpdate`, `app:update --pending` installs it, and the page polls its progress.
 - Layout under `UPDATE_ROOT`: `releases/<tag>/`, `shared/.env`, `shared/storage/` and `current -> releases/<tag>`, with the web root pointing at `current/public`.
 - Cron on the server: `* * * * * cd <UPDATE_ROOT>/current && php artisan schedule:run`. Unlike admin, the scheduler does not drain a queue, because this app queues no jobs.
