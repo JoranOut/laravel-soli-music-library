@@ -1,14 +1,20 @@
 import { Head, Link, router } from '@inertiajs/react';
 import {
+    Check,
+    ChevronDown,
+    Copy,
     Download,
+    ExternalLink,
     History,
     Pause,
     Pencil,
     Play,
     Plus,
     Printer,
+    Search,
 } from 'lucide-react';
 import { useState } from 'react';
+import type { ReactNode } from 'react';
 import { BatchPrintDialog } from '@/components/batch-print-dialog';
 import { DateView } from '@/components/date-view';
 import { FamilyPartsGrid, VoiceLabel } from '@/components/family-parts-grid';
@@ -26,6 +32,12 @@ import {
     DialogHeader,
     DialogTitle,
 } from '@/components/ui/dialog';
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import {
@@ -69,13 +81,116 @@ type Props = {
     canCreateSpeelperiodes: boolean;
 };
 
-function Field({ label, value }: { label: string; value: string | null }) {
+const valueOutlineClass =
+    'group outline-1 -outline-offset-1 outline-transparent transition-colors hover:outline-soli-gold focus-visible:outline-soli-gold data-[state=open]:outline-soli-gold';
+const valueBlockClass = `${valueOutlineClass} flex w-full items-center justify-between gap-2 rounded-md bg-soli-paper px-2 py-1 text-left text-sm`;
+const valueChipClass = `${valueOutlineClass} inline-flex items-center gap-1 rounded-md bg-soli-paper px-2 py-0.5 text-xs font-medium`;
+const hoverIconClass =
+    'size-3.5 shrink-0 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100 group-data-[state=open]:opacity-100';
+
+/**
+ * Copies a value, or offers a menu with copy and "find similar" when `filter` names the
+ * /muziekstukken query parameter(s) that match it. Several parameters all get the value (a date range of one day).
+ */
+function ValueMenu({
+    value,
+    filter,
+    className,
+}: {
+    value: string;
+    filter?: string | string[];
+    className: string;
+}) {
+    const { t } = useTranslation();
+    const [copied, setCopied] = useState(false);
+
+    async function copy() {
+        await navigator.clipboard.writeText(value);
+        setCopied(true);
+        setTimeout(() => setCopied(false), 1500);
+    }
+
+    function findSimilar() {
+        const params = new URLSearchParams(
+            [filter ?? []].flat().map((name) => [name, value]),
+        );
+        window.open(
+            `/muziekstukken?${params}`,
+            '_blank',
+            'noopener,noreferrer',
+        );
+    }
+
+    const content = (icon: ReactNode) => (
+        <>
+            <span className="min-w-0 break-words">{value}</span>
+            {copied ? (
+                <Check className="size-3.5 shrink-0 text-soli-gold" />
+            ) : (
+                icon
+            )}
+            <span className="sr-only" aria-live="polite">
+                {copied ? t('Copied') : ''}
+            </span>
+        </>
+    );
+
+    if (!filter) {
+        return (
+            <button
+                type="button"
+                onClick={copy}
+                title={t('Copy value')}
+                className={className}
+            >
+                {content(<Copy className={hoverIconClass} />)}
+            </button>
+        );
+    }
+
+    return (
+        <DropdownMenu>
+            <DropdownMenuTrigger className={className}>
+                {content(<ChevronDown className={hoverIconClass} />)}
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start">
+                <DropdownMenuItem onSelect={copy}>
+                    <Copy />
+                    {t('Copy value')}
+                </DropdownMenuItem>
+                <DropdownMenuItem onSelect={findSimilar}>
+                    <Search />
+                    {t('Find similar')}
+                    <ExternalLink className="ml-auto size-3" />
+                </DropdownMenuItem>
+            </DropdownMenuContent>
+        </DropdownMenu>
+    );
+}
+
+function Field({
+    label,
+    value,
+    filter,
+}: {
+    label: string;
+    value: string | null;
+    filter?: string | string[];
+}) {
     return (
         <div className="space-y-1">
             <dt className="text-sm text-muted-foreground">{label}</dt>
-            <dd className="text-sm">
-                {value || (
-                    <span className="text-muted-foreground">&mdash;</span>
+            <dd>
+                {value ? (
+                    <ValueMenu
+                        value={value}
+                        filter={filter}
+                        className={valueBlockClass}
+                    />
+                ) : (
+                    <div className="rounded-md bg-soli-paper px-2 py-1 text-sm text-muted-foreground">
+                        &mdash;
+                    </div>
                 )}
             </dd>
         </div>
@@ -314,27 +429,51 @@ export default function Show({
                 {/* Piece metadata */}
                 <section className="space-y-6">
                     <dl className="grid gap-4 sm:grid-cols-2 md:grid-cols-3">
-                        <Field label={t('Status')} value={piece.status} />
-                        <Field label={t('Composer')} value={piece.composer} />
-                        <Field label={t('Arranger')} value={piece.arranger} />
-                        <Field label={t('Publisher')} value={piece.publisher} />
+                        <Field
+                            label={t('Status')}
+                            value={piece.status}
+                            filter="status"
+                        />
+                        <Field
+                            label={t('Composer')}
+                            value={piece.composer}
+                            filter="composer"
+                        />
+                        <Field
+                            label={t('Arranger')}
+                            value={piece.arranger}
+                            filter="arranger"
+                        />
+                        <Field
+                            label={t('Publisher')}
+                            value={piece.publisher}
+                            filter="publisher"
+                        />
                         <Field
                             label={t('Difficulty')}
                             value={piece.difficulty}
+                            filter="difficulty"
                         />
                         <Field
                             label={t('Music type')}
                             value={piece.music_type}
+                            filter="music_type"
                         />
                         <Field
                             label={t('Bought for')}
                             value={piece.bought_for}
+                            filter="bought_for"
                         />
                         <Field
                             label={t('Bought for occasion')}
                             value={piece.bought_for_occasion}
+                            filter="bought_for_occasion"
                         />
-                        <Field label={t('Buy date')} value={piece.buy_date} />
+                        <Field
+                            label={t('Buy date')}
+                            value={piece.buy_date}
+                            filter={['buy_date_from', 'buy_date_to']}
+                        />
                         <Field
                             label={t('Archive number')}
                             value={piece.archive_number}
@@ -348,9 +487,12 @@ export default function Show({
                         <dd className="flex flex-wrap gap-1">
                             {piece.genre && piece.genre.length > 0 ? (
                                 piece.genre.map((g) => (
-                                    <Badge key={g} variant="secondary">
-                                        {g}
-                                    </Badge>
+                                    <ValueMenu
+                                        key={g}
+                                        value={g}
+                                        filter="genre"
+                                        className={valueChipClass}
+                                    />
                                 ))
                             ) : (
                                 <span className="text-sm text-muted-foreground">

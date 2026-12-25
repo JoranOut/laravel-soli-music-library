@@ -24,7 +24,7 @@ class Piece extends Model
     {
         return [
             'genre' => 'array',
-            'buy_date' => 'date',
+            'buy_date' => 'date:Y-m-d',
         ];
     }
 

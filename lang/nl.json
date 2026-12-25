@@ -261,5 +261,8 @@
     "Concert recording": "Concertopname",
     ":count recordings": ":count opnames",
     "Choose a recording": "Kies een opname",
-    "Audio file": "Audiobestand"
+    "Audio file": "Audiobestand",
+    "Copy value": "Waarde kopiëren",
+    "Find similar": "Zoek vergelijkbare stukken",
+    "Copied": "Gekopieerd"
 }
