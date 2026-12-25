@@ -4,7 +4,7 @@ import { createRoot } from 'react-dom/client';
 import { AudioPlayerProvider } from '@/contexts/audio-player-context';
 import '../css/app.css';
 
-const appName = import.meta.env.VITE_APP_NAME || 'Soli Muziekbibliotheek';
+const appName = import.meta.env.VITE_APP_NAME || 'Soli Muzitheek';
 
 createInertiaApp({
     title: (title) => (title ? `${title} - ${appName}` : appName),
