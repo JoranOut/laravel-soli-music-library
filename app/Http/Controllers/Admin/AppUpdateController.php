@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\AppUpdate;
 use App\Services\Updates\CurrentRelease;
+use App\Services\Updates\ReleaseOrder;
 use App\Services\Updates\ReleaseRepository;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -14,13 +15,15 @@ use Throwable;
 
 class AppUpdateController extends Controller
 {
-    public function index(Request $request, CurrentRelease $current, ReleaseRepository $releases): Response
+    public function index(Request $request, CurrentRelease $current, ReleaseRepository $releases, ReleaseOrder $order): Response
     {
+        $latest = null;
         $latestError = null;
+        $available = false;
         try {
-            $latest = $releases->latest(fresh: $request->boolean('refresh'))?->toArray();
+            $latest = $releases->latest(fresh: $request->boolean('refresh'));
+            $available = $latest && $order->isNewer($latest, $current->info());
         } catch (Throwable $e) {
-            $latest = null;
             $latestError = $e->getMessage();
         }
 
@@ -28,7 +31,9 @@ class AppUpdateController extends Controller
 
         return Inertia::render('admin/updates', [
             'current' => $current->info()?->toArray(),
-            'latest' => $latest,
+            'latest' => $latest?->toArray(),
+            'updateAvailable' => $available,
+            'channel' => config('updates.channel') ?: 'stable',
             'latestError' => $latestError,
             'cannotUpdateReason' => $current->cannotUpdateReason(),
             'phpVersion' => PHP_VERSION,
@@ -37,7 +42,7 @@ class AppUpdateController extends Controller
         ]);
     }
 
-    public function store(Request $request, CurrentRelease $current, ReleaseRepository $releases): RedirectResponse
+    public function store(Request $request, CurrentRelease $current, ReleaseRepository $releases, ReleaseOrder $order): RedirectResponse
     {
         if ($reason = $current->cannotUpdateReason()) {
             return back()->withErrors(['update' => $reason]);
@@ -46,8 +51,13 @@ class AppUpdateController extends Controller
             return back()->withErrors(['update' => __('An update is already in progress.')]);
         }
 
-        $latest = $releases->latest(fresh: true);
-        if (! $latest || $latest->tag === $current->tag()) {
+        try {
+            $latest = $releases->latest(fresh: true);
+            $available = $latest && $order->isNewer($latest, $current->info());
+        } catch (Throwable $e) {
+            return back()->withErrors(['update' => $e->getMessage()]);
+        }
+        if (! $available) {
             return back()->withErrors(['update' => __('There is no newer release.')]);
         }
 

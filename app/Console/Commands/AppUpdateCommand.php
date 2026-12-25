@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use App\Models\AppUpdate;
 use App\Services\Updates\CurrentRelease;
+use App\Services\Updates\ReleaseOrder;
 use App\Services\Updates\ReleaseRepository;
 use App\Services\Updates\UpdateRunner;
 use Illuminate\Console\Command;
@@ -13,11 +14,11 @@ class AppUpdateCommand extends Command
 {
     protected $signature = 'app:update
         {--pending : Run the oldest update requested from the update page}
-        {--tag= : Install this release instead of the latest}';
+        {--tag= : Install this release instead of the newest of the channel, also an older one}';
 
     protected $description = 'Install a GitHub release and switch the live site to it';
 
-    public function handle(ReleaseRepository $releases, CurrentRelease $current, UpdateRunner $runner): int
+    public function handle(ReleaseRepository $releases, CurrentRelease $current, ReleaseOrder $order, UpdateRunner $runner): int
     {
         $this->failStaleUpdates();
 
@@ -31,7 +32,7 @@ class AppUpdateCommand extends Command
         try {
             $update = $this->option('pending')
                 ? AppUpdate::where('status', AppUpdate::PENDING)->oldest()->first()
-                : $this->requestFromCli($releases, $current);
+                : $this->requestFromCli($releases, $current, $order);
 
             if (! $update) {
                 return self::SUCCESS;
@@ -53,21 +54,31 @@ class AppUpdateCommand extends Command
         }
     }
 
-    private function requestFromCli(ReleaseRepository $releases, CurrentRelease $current): ?AppUpdate
+    private function requestFromCli(ReleaseRepository $releases, CurrentRelease $current, ReleaseOrder $order): ?AppUpdate
     {
-        $tag = $this->option('tag') ?: $releases->latest(fresh: true)?->tag;
-        if (! $tag) {
-            $this->error('No release found on GitHub.');
+        if ($tag = $this->option('tag')) {
+            if ($tag === $current->tag()) {
+                $this->info("{$tag} is already installed.");
+
+                return null;
+            }
+
+            return AppUpdate::request($tag, $current->tag(), null, null);
+        }
+
+        $latest = $releases->latest(fresh: true);
+        if (! $latest) {
+            $this->error("No {$releases->channel()} release found on GitHub.");
 
             return null;
         }
-        if ($tag === $current->tag()) {
-            $this->info("{$tag} is already installed.");
+        if (! $order->isNewer($latest, $current->info())) {
+            $this->info("The newest {$releases->channel()} release, {$latest->tag}, is not newer than the installed one. Use --tag to install it anyway.");
 
             return null;
         }
 
-        return AppUpdate::request($tag, $current->tag(), null, null);
+        return AppUpdate::request($latest->tag, $current->tag(), null, null);
     }
 
     /** An update whose process died (killed, server restart) would otherwise block the page forever. */
