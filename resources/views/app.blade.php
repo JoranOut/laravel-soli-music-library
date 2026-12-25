@@ -4,7 +4,7 @@
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
 
-        <title inertia>{{ config('app.name', 'Soli Muziekbibliotheek') }}</title>
+        <title inertia>{{ config('app.name', 'Soli Muzitheek') }}</title>
 
         <link rel="icon" href="/logo.svg" type="image/svg+xml">
         <link rel="apple-touch-icon" href="/logo.svg">

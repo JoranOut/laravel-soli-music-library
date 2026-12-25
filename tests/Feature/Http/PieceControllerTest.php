@@ -413,6 +413,19 @@ it('returns canEdit true for dirigent on show', function () {
         );
 });
 
+it('sends the buy date as a plain date on show', function () {
+    $user = User::factory()->create();
+    $piece = Piece::factory()->create(['buy_date' => '1997-01-01']);
+
+    $this->actingAsRoles($user, ['dirigent'])
+        ->withSession(dirigentSession($piece))
+        ->get("/muziekstukken/{$piece->id}")
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->where('piece.buy_date', '1997-01-01')
+        );
+});
+
 // ---------------------------------------------------------------------------
 // Dirigent access — can read, cannot CRUD
 // ---------------------------------------------------------------------------
