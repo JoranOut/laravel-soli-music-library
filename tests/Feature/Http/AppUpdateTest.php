@@ -304,7 +304,7 @@ test('old releases beyond the retention are removed, the previous one is kept', 
     $this->artisan('app:update --pending')->assertSuccessful();
 
     $left = collect(File::directories($root.'/releases'))->map(fn ($d) => basename($d))->sort()->values()->all();
-    expect($left)->toBe(['r0b', 'r0c', 'r1', 'r2']);
+    expect($left)->toBe(['r0c', 'r1', 'r2']);
 });
 
 test('the release endpoint reports the installed tag', function () {
