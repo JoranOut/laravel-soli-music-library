@@ -22,7 +22,8 @@ return [
 
     'mysqldump_binary' => env('UPDATE_MYSQLDUMP_BINARY', 'mysqldump'),
 
-    'keep_releases' => 3,
+    // The live release plus the previous one, enough for a single rollback.
+    'keep_releases' => 2,
 
     'keep_backups' => 5,
 
