@@ -14,6 +14,25 @@
         'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol',
         'Noto Color Emoji';
 
+    /* Theme type scale: 12/14/16/18 are Tailwind's xs–lg; xl and 2xl are remapped to the theme's 22px and h2 steps. */
+    --text-xl: 1.375rem;
+    --text-xl--line-height: 1.25;
+    --text-2xl: clamp(1.75rem, 3.2vw, 2.5rem);
+    --text-2xl--line-height: 1.15;
+
+    /* Tailwind's shadow geometry, tinted with ink instead of black. */
+    --shadow-2xs: 0 1px rgb(42 26 51 / 0.05);
+    --shadow-xs: 0 1px 2px 0 rgb(42 26 51 / 0.05);
+    --shadow-sm:
+        0 1px 3px 0 rgb(42 26 51 / 0.1), 0 1px 2px -1px rgb(42 26 51 / 0.1);
+    --shadow-md:
+        0 4px 6px -1px rgb(42 26 51 / 0.1), 0 2px 4px -2px rgb(42 26 51 / 0.1);
+    --shadow-lg:
+        0 10px 15px -3px rgb(42 26 51 / 0.1), 0 4px 6px -4px rgb(42 26 51 / 0.1);
+    --shadow-xl:
+        0 20px 25px -5px rgb(42 26 51 / 0.1),
+        0 8px 10px -6px rgb(42 26 51 / 0.1);
+
     --radius-lg: var(--radius);
     --radius-md: calc(var(--radius) - 2px);
     --radius-sm: calc(var(--radius) - 4px);
@@ -65,6 +84,9 @@
     --color-soli-maroon-dark: var(--soli-maroon-dark);
     --color-soli-gold: var(--soli-gold);
     --color-soli-ink: var(--soli-ink);
+    --color-soli-purple: var(--soli-purple);
+    --color-soli-silver: var(--soli-silver);
+    --color-soli-lilac: var(--soli-lilac);
     --color-soli-cream: var(--soli-cream);
     --color-soli-paper: var(--soli-paper);
     --color-soli-sand: var(--soli-sand);
@@ -73,24 +95,24 @@
 
 :root {
     --background: oklch(1 0 0);
-    --foreground: oklch(0.145 0 0);
+    --foreground: #2a1a33;
     --card: oklch(1 0 0);
-    --card-foreground: oklch(0.145 0 0);
+    --card-foreground: #2a1a33;
     --popover: oklch(1 0 0);
-    --popover-foreground: oklch(0.145 0 0);
+    --popover-foreground: #2a1a33;
     --primary: #7a1f2b;
-    --primary-foreground: oklch(0.985 0 0);
+    --primary-foreground: #faf6ee;
     --secondary: oklch(0.97 0 0);
     --secondary-foreground: oklch(0.205 0 0);
     --muted: oklch(0.97 0 0);
-    --muted-foreground: oklch(0.556 0 0);
+    --muted-foreground: #5a5a5e;
     --accent: oklch(0.97 0 0);
     --accent-foreground: oklch(0.205 0 0);
     --destructive: oklch(0.577 0.245 27.325);
     --destructive-foreground: oklch(0.577 0.245 27.325);
     --border: oklch(0.922 0 0);
     --input: oklch(0.922 0 0);
-    --ring: #c9a24a;
+    --ring: #7a1f2b;
     --chart-1: oklch(0.646 0.222 41.116);
     --chart-2: oklch(0.6 0.118 184.704);
     --chart-3: oklch(0.398 0.07 227.392);
@@ -98,19 +120,22 @@
     --chart-5: oklch(0.769 0.188 70.08);
     --radius: 0.625rem;
     --sidebar: #f7f2ea;
-    --sidebar-foreground: #1a1a2e;
+    --sidebar-foreground: #2a1a33;
     --sidebar-primary: #7a1f2b;
     --sidebar-primary-foreground: #faf6ee;
     --sidebar-accent: #ede3d1;
     --sidebar-accent-foreground: #7a1f2b;
     --sidebar-border: #e6e2da;
-    --sidebar-ring: #c9a24a;
+    --sidebar-ring: #7a1f2b;
 
-    /* Palette of wp-soli-gutenberg-theme (theme.json) */
+    /* Palette of wp-soli-gutenberg-theme (theme.json). Gold is only drawn (rules, borders, glyphs), never text. */
     --soli-maroon: #7a1f2b;
     --soli-maroon-dark: #5a1620;
     --soli-gold: #c9a24a;
-    --soli-ink: #1a1a2e;
+    --soli-ink: #2a1a33;
+    --soli-purple: #482365;
+    --soli-silver: #b9b4bd;
+    --soli-lilac: #f2eef4;
     --soli-cream: #faf6ee;
     --soli-paper: #f5efe6;
     --soli-sand: #e8dcc6;
@@ -118,10 +143,14 @@
 }
 
 .dark {
-    --soli-maroon: #7a1f2b;
+    /* On a dark ground maroon's role as ink passes to cream; maroon stays a ground inside .soli-band-dark. */
+    --soli-maroon: #faf6ee;
     --soli-maroon-dark: #5a1620;
     --soli-gold: #c9a24a;
     --soli-ink: #f5efe6;
+    --soli-purple: #482365;
+    --soli-silver: #b9b4bd;
+    --soli-lilac: oklch(0.23 0.02 310);
     --soli-cream: oklch(0.2 0.01 60);
     --soli-paper: oklch(0.23 0.012 60);
     --soli-sand: oklch(0.32 0.02 70);
@@ -133,8 +162,8 @@
     --card-foreground: oklch(0.985 0 0);
     --popover: oklch(0.145 0 0);
     --popover-foreground: oklch(0.985 0 0);
-    --primary: oklch(0.985 0 0);
-    --primary-foreground: oklch(0.205 0 0);
+    --primary: #faf6ee;
+    --primary-foreground: #7a1f2b;
     --secondary: oklch(0.269 0 0);
     --secondary-foreground: oklch(0.985 0 0);
     --muted: oklch(0.269 0 0);
@@ -145,7 +174,7 @@
     --destructive-foreground: oklch(0.637 0.237 25.331);
     --border: oklch(0.269 0 0);
     --input: oklch(0.269 0 0);
-    --ring: oklch(0.439 0 0);
+    --ring: #b9b4bd;
     --chart-1: oklch(0.488 0.243 264.376);
     --chart-2: oklch(0.696 0.17 162.48);
     --chart-3: oklch(0.769 0.188 70.08);
@@ -158,7 +187,15 @@
     --sidebar-accent: oklch(0.269 0 0);
     --sidebar-accent-foreground: oklch(0.985 0 0);
     --sidebar-border: oklch(0.269 0 0);
-    --sidebar-ring: oklch(0.439 0 0);
+    --sidebar-ring: #b9b4bd;
+}
+
+/* Dark band (the theme's soli-band-dark): maroon ground, cream text, silver labels, cream focus ring, in light and dark mode alike. */
+.soli-band-dark {
+    --color-soli-maroon: #7a1f2b;
+    --color-soli-maroon-dark: #5a1620;
+    --color-soli-cream: #faf6ee;
+    --color-ring: #faf6ee;
 }
 
 @layer base {

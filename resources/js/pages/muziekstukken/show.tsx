@@ -82,7 +82,7 @@ type Props = {
 };
 
 const valueOutlineClass =
-    'group outline-1 -outline-offset-1 outline-transparent transition-colors hover:outline-soli-gold focus-visible:outline-soli-gold data-[state=open]:outline-soli-gold';
+    'group outline-1 -outline-offset-1 outline-transparent transition-colors hover:outline-soli-gold focus-visible:outline-soli-maroon data-[state=open]:outline-soli-maroon';
 const valueBlockClass = `${valueOutlineClass} flex w-full items-center justify-between gap-2 rounded-md bg-soli-paper px-2 py-1 text-left text-sm`;
 const valueChipClass = `${valueOutlineClass} inline-flex items-center gap-1 rounded-md bg-soli-paper px-2 py-0.5 text-xs font-medium`;
 const hoverIconClass =
@@ -125,7 +125,7 @@ function ValueMenu({
         <>
             <span className="min-w-0 break-words">{value}</span>
             {copied ? (
-                <Check className="size-3.5 shrink-0 text-soli-gold" />
+                <Check className="size-3.5 shrink-0 text-soli-maroon" />
             ) : (
                 icon
             )}
