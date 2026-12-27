@@ -1,16 +1,19 @@
 export default function AppLogo() {
     return (
         <>
-            <div className="flex aspect-square size-8 items-center justify-center overflow-hidden rounded-md">
-                <img
-                    src="/logo.svg"
-                    alt="Soli"
-                    className="size-8 object-contain"
-                />
-            </div>
+            <img
+                src="/muzitheek-logo.webp"
+                alt=""
+                width={32}
+                height={32}
+                className="size-8 shrink-0 object-contain group-data-[collapsible=icon]:m-0.5 group-data-[collapsible=icon]:size-7"
+            />
             <div className="ml-1 grid flex-1 text-left text-sm">
-                <span className="mb-0.5 truncate leading-tight font-semibold">
+                <span className="truncate leading-tight font-semibold">
                     Muzitheek
+                </span>
+                <span className="truncate text-xs leading-tight text-sidebar-foreground/70">
+                    Soli Driehuis
                 </span>
             </div>
         </>
