@@ -64,7 +64,7 @@ export function NavMain({
 
     return (
         <SidebarGroup className="px-2 py-0">
-            <SidebarGroupLabel className="font-semibold tracking-wide text-soli-maroon/70 uppercase">
+            <SidebarGroupLabel className="font-semibold tracking-wide text-soli-maroon uppercase">
                 {label}
             </SidebarGroupLabel>
             <SidebarMenu>

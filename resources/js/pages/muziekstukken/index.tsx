@@ -183,7 +183,7 @@ function AudioButtons({ piece }: { piece: Piece }) {
                     {(piece.audio_count ?? 0) > 1 && (
                         <span
                             aria-hidden
-                            className="pointer-events-none absolute top-0.5 right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-muted px-1 text-[10px] leading-none font-medium text-muted-foreground"
+                            className="pointer-events-none absolute top-0.5 right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-muted px-1 text-xs leading-none font-medium text-muted-foreground"
                         >
                             {piece.audio_count}
                         </span>

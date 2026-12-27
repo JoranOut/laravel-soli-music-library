@@ -18,7 +18,7 @@ export function PageBanner({
     return (
         <div
             className={cn(
-                'relative -mx-6 -mt-6 overflow-hidden border-b-4 border-soli-gold bg-soli-maroon px-6 py-7 text-soli-cream',
+                'soli-band-dark relative -mx-6 -mt-6 overflow-hidden border-b-4 border-soli-gold bg-soli-maroon px-6 py-7 text-soli-cream',
                 className,
             )}
         >
@@ -29,7 +29,7 @@ export function PageBanner({
             <div className="relative flex flex-wrap items-end justify-between gap-4">
                 <div className="min-w-0 space-y-1">
                     {eyebrow && (
-                        <p className="text-xs font-semibold tracking-widest text-soli-gold uppercase">
+                        <p className="text-xs font-semibold tracking-widest text-soli-silver uppercase">
                             {eyebrow}
                         </p>
                     )}
@@ -43,7 +43,7 @@ export function PageBanner({
                     )}
                 </div>
                 {children && (
-                    <div className="flex flex-wrap items-center gap-2 [&_[data-variant=default]]:bg-soli-gold [&_[data-variant=default]]:text-soli-ink [&_[data-variant=default]]:hover:bg-soli-gold/90 [&_[data-variant=outline]]:border-white/30 [&_[data-variant=outline]]:bg-white/10 [&_[data-variant=outline]]:text-soli-cream [&_[data-variant=outline]]:hover:bg-white/20">
+                    <div className="flex flex-wrap items-center gap-2 [&_[data-variant=default]]:bg-soli-cream [&_[data-variant=default]]:text-soli-maroon [&_[data-variant=default]]:hover:bg-soli-cream/90 [&_[data-variant=outline]]:border-soli-cream [&_[data-variant=outline]]:bg-transparent [&_[data-variant=outline]]:text-soli-cream [&_[data-variant=outline]]:hover:bg-soli-cream [&_[data-variant=outline]]:hover:text-soli-maroon">
                         {children}
                     </div>
                 )}

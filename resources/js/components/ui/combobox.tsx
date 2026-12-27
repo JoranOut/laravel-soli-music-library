@@ -91,7 +91,7 @@ function Combobox({ options, value, onChange, placeholder, className, allowCusto
                     onPointerDown={() => { pointerDownRef.current = true; }}
                 >
                     {allowCustom ? (
-                        <PenLine className="pointer-events-none absolute left-2.5 size-4 text-soli-gold" />
+                        <PenLine className="pointer-events-none absolute left-2.5 size-4 text-soli-maroon/70" />
                     ) : (
                         <Search className="pointer-events-none absolute left-2.5 size-4 text-soli-maroon/70" />
                     )}
