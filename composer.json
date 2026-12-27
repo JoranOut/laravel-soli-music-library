@@ -111,7 +111,6 @@
         },
         "audit": {
             "ignore": {
-                "PKSA-fzw3-cjhk-3239": "openspout/openspout: fixed in 5.16.1, released 2026-12-23 and still in the 3-day cooldown. Remove this entry when that version is installed.",
                 "PKSA-b3p7-s4gx-q5h5": "nesbot/carbon: fixed in 3.17.0, released 2026-12-26 and still in the 3-day cooldown. Remove this entry when that version is installed.",
                 "PKSA-nd2j-dhbc-377c": "nesbot/carbon: fixed in 3.17.0, released 2026-12-26 and still in the 3-day cooldown. Remove this entry when that version is installed."
             }
